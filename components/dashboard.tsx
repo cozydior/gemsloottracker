@@ -159,7 +159,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                   <Gem className="size-4 text-violet-300" /> In your Gemsloot account
                 </div>
                 <div className="flex items-center justify-center gap-3">
-                  <NamedEmote name="xqcBOOM" size={56} />
+                  <NamedEmote name="xqcMewing" size={56} />
                   <span className="text-5xl font-semibold tracking-tight tabular">
                     <AnimatedMoney cents={ledger.balanceCents} />
                   </span>

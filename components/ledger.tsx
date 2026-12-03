@@ -252,7 +252,7 @@ export function Ledger({
                         >
                           {r.entry.tfsaMoved ? (
                             <>
-                              <NamedEmote name="Clap" size={20} className="animate-none" /> <Check /> Moved to TFSA
+                              <NamedEmote name="Clap" size={20} /> <Check /> Moved to TFSA
                             </>
                           ) : (
                             <>Mark {formatCents(r.tfsaCents)} as moved</>

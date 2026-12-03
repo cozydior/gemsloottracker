@@ -6,7 +6,7 @@ const CURATED = [
   "widepeepoHappy", "peepoHey", "peepoClap", "peepoShy", "OMEGALUL", "LULW", "PepeLaugh", "GAMBA", "Clueless",
   "Copege", "Aware", "Sadge", "PepeHands", "Prayge", "widepeepoSad", "FeelsRainMan", "Madge", "Hmm",
   "Thinking1", "PauseChamp", "TeaTime", "DinkDonk", "CanIHaveADollar", "Gladge", "Pepega",
-  "xqcBOOM", "xqcNerd", "xqcFingerDown",
+  "xqcBOOM", "xqcNerd", "xqcFingerDown", "xqcMewing",
 ]
 const ZERO_WIDTH = 1 << 8
 const PRIVATE = 1
