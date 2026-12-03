@@ -25,7 +25,7 @@ const VIEWS: { key: View; label: string; title: string; hint: string }[] = [
   {
     key: "solid",
     label: "Cashed out",
-    title: "Profit already in your bank",
+    title: "Profit deposited to TFSA",
     hint: "Only money from confirmed transfers, minus everything you spent.",
   },
 ]
