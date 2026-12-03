@@ -2,27 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-export interface LtcPrice {
-  cadPerLtc: number
+export interface SolPrice {
+  cadPerSol: number
   source: string
   fetchedAt: string
 }
 
-export function useLtcPrice(enabled: boolean) {
-  const [price, setPrice] = useState<LtcPrice | null>(null)
+export function useSolPrice(enabled: boolean) {
+  const [price, setPrice] = useState<SolPrice | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(enabled)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch("/api/ltc-price", { cache: "no-store" })
+      const res = await fetch("/api/sol-price", { cache: "no-store" })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error ?? "Could not load the Litecoin price")
-      setPrice(json as LtcPrice)
+      if (!res.ok) throw new Error(json.error ?? "Could not load the Solana price")
+      setPrice(json as SolPrice)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the Litecoin price")
+      setError(e instanceof Error ? e.message : "Could not load the Solana price")
     } finally {
       setLoading(false)
     }
@@ -31,17 +31,17 @@ export function useLtcPrice(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
-    fetch("/api/ltc-price", { cache: "no-store" })
+    fetch("/api/sol-price", { cache: "no-store" })
       .then(async (res) => {
         const json = await res.json()
-        if (!res.ok) throw new Error(json.error ?? "Could not load the Litecoin price")
+        if (!res.ok) throw new Error(json.error ?? "Could not load the Solana price")
         if (!cancelled) {
-          setPrice(json as LtcPrice)
+          setPrice(json as SolPrice)
           setError(null)
         }
       })
       .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the Litecoin price")
+        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the Solana price")
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

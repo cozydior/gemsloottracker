@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useLtcPrice } from "@/hooks/use-ltc-price"
+import { useSolPrice } from "@/hooks/use-sol-price"
 import { splitTransfer } from "@/lib/allocate"
-import { DEFAULT_FEE_LTC, expectedReceivedCents, feeCad, formatFeeCad, parseLtc } from "@/lib/fees"
+import { DEFAULT_FEE_SOL_TEXT, expectedReceivedCents, feeCad, formatFeeCad, parseSol } from "@/lib/fees"
 import { centsToInput, formatCents, parseDollarsToCents } from "@/lib/money"
 import type { Entry, NewEntry } from "@/lib/types"
 
@@ -169,21 +169,21 @@ function CashOutForm({
   onSubmit: (entry: CashOutInput) => Promise<void>
   onClose: () => void
 }) {
-  const { price, error: priceError, loading, reload } = useLtcPrice(true)
+  const { price, error: priceError, loading, reload } = useSolPrice(true)
   const [gross, setGross] = useState(balanceCents > 0 ? centsToInput(balanceCents) : "")
-  const [feeLtcText, setFeeLtcText] = useState(String(DEFAULT_FEE_LTC))
+  const [feeSolText, setFeeSolText] = useState(DEFAULT_FEE_SOL_TEXT)
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"))
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const grossCents = parseDollarsToCents(gross)
-  const feeLtc = parseLtc(feeLtcText)
-  const rate = price?.cadPerLtc ?? null
-  const feeDollars = feeLtc !== null && rate !== null ? feeCad(feeLtc, rate) : null
+  const feeSol = parseSol(feeSolText)
+  const rate = price?.cadPerSol ?? null
+  const feeDollars = feeSol !== null && rate !== null ? feeCad(feeSol, rate) : null
   const expected =
-    grossCents !== null && feeLtc !== null && rate !== null
-      ? expectedReceivedCents(grossCents, feeLtc, rate)
+    grossCents !== null && feeSol !== null && rate !== null
+      ? expectedReceivedCents(grossCents, feeSol, rate)
       : grossCents
 
   async function submit(e: React.FormEvent) {
@@ -196,8 +196,8 @@ function CashOutForm({
       setError(`You only have ${formatCents(balanceCents)} in Gemsloot. Update your balance first if that is out of date.`)
       return
     }
-    if (feeLtc === null) {
-      setError("Enter the network fee in LTC, like 0.00000322, or 0.")
+    if (feeSol === null) {
+      setError("Enter the network fee in SOL, like 0.000000713, or 0.")
       return
     }
     if (expected === null || expected <= 0) {
@@ -210,7 +210,7 @@ function CashOutForm({
         type: "transfer",
         amountCents: expected,
         grossCents,
-        feeLtc,
+        feeLtc: feeSol,
         ltcCad: rate,
         date,
         note: note.trim(),
@@ -248,20 +248,20 @@ function CashOutForm({
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="cash-fee">Network fee (LTC)</Label>
+        <Label htmlFor="cash-fee">Network fee (SOL)</Label>
         <Input
           id="cash-fee"
           inputMode="decimal"
           className="tabular"
-          value={feeLtcText}
-          onChange={(e) => setFeeLtcText(e.target.value)}
+          value={feeSolText}
+          onChange={(e) => setFeeSolText(e.target.value)}
         />
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {loading
-              ? "Loading the live Litecoin price..."
+              ? "Loading the live Solana price..."
               : rate !== null
-                ? `Live price: 1 LTC = ${formatCents(Math.round(rate * 100))} CAD (${price?.source})`
+                ? `Live price: 1 SOL = ${formatCents(Math.round(rate * 100))} CAD (${price?.source})`
                 : (priceError ?? "No live price")}
           </span>
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh price" onClick={() => void reload()}>
