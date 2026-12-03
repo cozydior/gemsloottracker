@@ -127,6 +127,18 @@ describe("deposited to TFSA", () => {
   })
 })
 
+describe("deposited never goes negative", () => {
+  it("ignores unconfirmed transfers and spending when summing deposits", () => {
+    const s = summarize([
+      e("purchase", "50", "2026-01-01"),
+      { ...e("transfer", "10", "2026-01-02"), tfsaMoved: true },
+      { ...e("transfer", "8", "2026-01-03"), tfsaMoved: true, status: "pending" as const },
+    ])
+    expect(s.depositedCents).toBe(0)
+    expect(s.rows.every((r) => r.cumulativeDepositedCents >= 0)).toBe(true)
+  })
+})
+
 describe("kept money", () => {
   it("only counts kept amounts not yet acknowledged", () => {
     const s = summarize([

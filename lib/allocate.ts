@@ -83,7 +83,7 @@ export function summarize(entries: Entry[]): Summary {
         keptIds.push(entry.id)
       }
       tfsa += tfsaCents
-      if (entry.tfsaMoved) deposited += tfsaCents
+      if (entry.tfsaMoved && entry.status === "confirmed" && tfsaCents > 0) deposited += tfsaCents
       if (!entry.tfsaMoved && tfsaCents > 0) {
         pending += tfsaCents
         pendingIds.push(entry.id)

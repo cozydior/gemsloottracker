@@ -154,13 +154,13 @@ export function ProfitChart({
     () =>
       buildDaily(rows, range, new Date(), snapshots).map((d) => ({
         ...d,
-        value: (view === "current" ? d.paperProfitCents : d.depositedCents) / 100,
+        value: (view === "current" ? d.paperProfitCents : Math.max(0, d.depositedCents)) / 100,
       })),
     [rows, range, snapshots, view]
   )
 
   const paperProfit = profitCents + (balanceReady ? balanceCents : 0) + inFlightCents
-  const shown = view === "current" ? paperProfit : depositedCents
+  const shown = view === "current" ? paperProfit : Math.max(0, depositedCents)
   const up = shown >= 0
   const meta = VIEWS.find((v) => v.key === view)!
 
@@ -211,7 +211,7 @@ export function ProfitChart({
                   tickLine={false}
                   axisLine={false}
                   width={52}
-                  domain={["auto", "auto"]}
+                  domain={view === "solid" ? [0, "auto"] : ["auto", "auto"]}
                   tickFormatter={(v) => `$${v}`}
                 />
                 <ReferenceLine y={0} stroke="#2a3a5e" strokeDasharray="4 4" />
