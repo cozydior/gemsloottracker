@@ -111,10 +111,11 @@ export function Charts({ rows }: { rows: LedgerRow[] }) {
                   formatter={(v) => [formatCents(Math.round(Number(v) * 100)), "Profit"]}
                 />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="profit"
                   stroke="#27ae60"
                   strokeWidth={2.5}
+                  dot={{ r: 3, fill: "#27ae60", strokeWidth: 0 }}
                   fill="url(#profitFill)"
                 />
               </AreaChart>
