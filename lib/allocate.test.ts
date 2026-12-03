@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest"
+import { splitTransfer, summarize } from "./allocate"
+import { parseDollarsToCents } from "./money"
+import type { Entry } from "./types"
+
+let n = 0
+const e = (
+  type: Entry["type"],
+  dollars: string,
+  date: string,
+  createdAt = String(++n).padStart(6, "0")
+): Entry => ({
+  id: `id-${createdAt}`,
+  type,
+  amountCents: parseDollarsToCents(dollars)!,
+  date,
+  note: "",
+  createdAt,
+})
+
+describe("splitTransfer", () => {
+  it("keeps the owed amount and sends the rest to the TFSA", () => {
+    expect(splitTransfer(1000, 1300)).toEqual({ keepCents: 1000, tfsaCents: 300 })
+  })
+
+  it("keeps the whole transfer when it does not cover what is owed", () => {
+    expect(splitTransfer(2500, 1300)).toEqual({ keepCents: 1300, tfsaCents: 0 })
+  })
+
+  it("sends everything to the TFSA when nothing is owed", () => {
+    expect(splitTransfer(0, 500)).toEqual({ keepCents: 0, tfsaCents: 500 })
+  })
+})
+
+describe("summarize", () => {
+  it("handles the $10 bingo pass / $13 reward example", () => {
+    const s = summarize([e("purchase", "10", "2026-01-01"), e("transfer", "13", "2026-01-02")])
+    expect(s.rows[1].keepCents).toBe(1000)
+    expect(s.rows[1].tfsaCents).toBe(300)
+    expect(s.owedCents).toBe(0)
+    expect(s.profitCents).toBe(300)
+    expect(s.totalTfsaCents).toBe(300)
+  })
+
+  it("carries unreimbursed spend over to later transfers", () => {
+    const s = summarize([
+      e("purchase", "10", "2026-01-01"),
+      e("purchase", "20", "2026-01-02"),
+      e("transfer", "13", "2026-01-03"),
+      e("transfer", "30", "2026-01-04"),
+    ])
+    expect(s.rows[2]).toMatchObject({ keepCents: 1300, tfsaCents: 0, owedAfterCents: 1700 })
+    expect(s.rows[3]).toMatchObject({ keepCents: 1700, tfsaCents: 1300, owedAfterCents: 0 })
+    expect(s.profitCents).toBe(1300)
+  })
+
+  it("sends a transfer to the TFSA when it arrives before any purchase", () => {
+    const s = summarize([e("transfer", "5", "2026-01-01")])
+    expect(s.rows[0]).toMatchObject({ keepCents: 0, tfsaCents: 500 })
+  })
+
+  it("orders purchases before transfers on the same day", () => {
+    const s = summarize([e("transfer", "13", "2026-01-01"), e("purchase", "10", "2026-01-01")])
+    expect(s.rows[0].entry.type).toBe("purchase")
+    expect(s.rows[1]).toMatchObject({ keepCents: 1000, tfsaCents: 300 })
+  })
+
+  it("recalculates when an earlier entry is inserted", () => {
+    const base = [e("transfer", "13", "2026-01-05")]
+    expect(summarize(base).totalTfsaCents).toBe(1300)
+    expect(summarize([...base, e("purchase", "10", "2026-01-01")]).totalTfsaCents).toBe(300)
+  })
+
+  it("never drifts on cents", () => {
+    const s = summarize([
+      e("purchase", "0.10", "2026-01-01"),
+      e("purchase", "0.20", "2026-01-01"),
+      e("transfer", "0.30", "2026-01-02"),
+    ])
+    expect(s.rows[2]).toMatchObject({ keepCents: 30, tfsaCents: 0, owedAfterCents: 0 })
+  })
+
+  it("keeps kept + tfsa equal to received", () => {
+    const s = summarize([
+      e("purchase", "7.77", "2026-02-01"),
+      e("transfer", "9.99", "2026-02-02"),
+      e("purchase", "3.33", "2026-02-03"),
+      e("transfer", "1.11", "2026-02-04"),
+    ])
+    expect(s.totalKeptCents + s.totalTfsaCents).toBe(s.totalReceivedCents)
+  })
+})
+
+describe("parseDollarsToCents", () => {
+  it("parses common inputs", () => {
+    expect(parseDollarsToCents("$1,234.5")).toBe(123450)
+    expect(parseDollarsToCents("13")).toBe(1300)
+    expect(parseDollarsToCents("0.07")).toBe(7)
+    expect(parseDollarsToCents("abc")).toBeNull()
+    expect(parseDollarsToCents("1.234")).toBeNull()
+  })
+})

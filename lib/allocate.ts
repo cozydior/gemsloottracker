@@ -1,0 +1,85 @@
+import type { Entry } from "./types"
+
+export interface Split {
+  keepCents: number
+  tfsaCents: number
+}
+
+export interface LedgerRow {
+  entry: Entry
+  owedBeforeCents: number
+  owedAfterCents: number
+  keepCents: number
+  tfsaCents: number
+  cumulativeProfitCents: number
+}
+
+export interface Summary {
+  rows: LedgerRow[]
+  totalSpentCents: number
+  totalReceivedCents: number
+  totalKeptCents: number
+  totalTfsaCents: number
+  owedCents: number
+  profitCents: number
+}
+
+export function splitTransfer(owedCents: number, transferCents: number): Split {
+  const keepCents = Math.min(Math.max(owedCents, 0), transferCents)
+  return { keepCents, tfsaCents: transferCents - keepCents }
+}
+
+export function sortEntries(entries: Entry[]): Entry[] {
+  return [...entries].sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1
+    if (a.type !== b.type) return a.type === "purchase" ? -1 : 1
+    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
+  })
+}
+
+export function summarize(entries: Entry[]): Summary {
+  let owed = 0
+  let spent = 0
+  let received = 0
+  let kept = 0
+  let tfsa = 0
+  const rows: LedgerRow[] = []
+
+  for (const entry of sortEntries(entries)) {
+    const owedBefore = owed
+    let keepCents = 0
+    let tfsaCents = 0
+
+    if (entry.type === "purchase") {
+      owed += entry.amountCents
+      spent += entry.amountCents
+    } else {
+      const split = splitTransfer(owed, entry.amountCents)
+      keepCents = split.keepCents
+      tfsaCents = split.tfsaCents
+      owed -= keepCents
+      received += entry.amountCents
+      kept += keepCents
+      tfsa += tfsaCents
+    }
+
+    rows.push({
+      entry,
+      owedBeforeCents: owedBefore,
+      owedAfterCents: owed,
+      keepCents,
+      tfsaCents,
+      cumulativeProfitCents: received - spent,
+    })
+  }
+
+  return {
+    rows,
+    totalSpentCents: spent,
+    totalReceivedCents: received,
+    totalKeptCents: kept,
+    totalTfsaCents: tfsa,
+    owedCents: owed,
+    profitCents: received - spent,
+  }
+}
