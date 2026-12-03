@@ -10,6 +10,7 @@ interface EntryRow {
   note: string
   category_id: string | null
   tfsa_moved: boolean
+  tfsa_moved_cents?: number | null
   kept_done?: boolean
   created_at: string
   status?: "pending" | "confirmed"
@@ -27,6 +28,7 @@ function entryFromRow(r: EntryRow): Entry {
     note: r.note,
     categoryId: r.category_id,
     tfsaMoved: r.tfsa_moved,
+    tfsaMovedCents: r.tfsa_moved_cents == null ? null : Number(r.tfsa_moved_cents),
     keptDone: r.kept_done ?? false,
     createdAt: r.created_at,
     status: r.status ?? "confirmed",
@@ -58,8 +60,12 @@ const MISSING_TABLE = ["42P01", "PGRST205"]
 const KEPT_HINT =
   "Your database needs one more column. Run this in the Supabase SQL editor: alter table public.entries add column if not exists kept_done boolean not null default false;"
 
+const MOVED_HINT =
+  "Your database needs one more column. Run this in the Supabase SQL editor: alter table public.entries add column if not exists tfsa_moved_cents bigint;"
+
 function fail(error: { message: string; code?: string } | null) {
   if (!error) return
+  if (error.code && MISSING_COLUMN.includes(error.code) && /tfsa_moved_cents/.test(error.message)) throw new Error(MOVED_HINT)
   if (error.code && [...MISSING_COLUMN].includes(error.code) && /kept_done/.test(error.message)) throw new Error(KEPT_HINT)
   if (error.code && [...MISSING_COLUMN, ...MISSING_TABLE].includes(error.code) && /status|gross|fee_ltc|ltc_cad|balance_snapshots/.test(error.message))
     throw new Error(BALANCE_HINT)
@@ -122,10 +128,18 @@ export async function addSnapshot(balanceCents: number, date: string): Promise<v
   fail(error)
 }
 
-export async function setTfsaMoved(ids: string[], moved: boolean): Promise<void> {
-  if (ids.length === 0) return
-  const { error } = await getSupabase().from("entries").update({ tfsa_moved: moved }).in("id", ids)
-  fail(error)
+export async function setTfsaMoved(items: { id: string; cents: number }[], moved: boolean): Promise<void> {
+  if (items.length === 0) return
+  const db = getSupabase()
+  const results = await Promise.all(
+    items.map(({ id, cents }) =>
+      db
+        .from("entries")
+        .update({ tfsa_moved: moved, tfsa_moved_cents: moved ? cents : null })
+        .eq("id", id)
+    )
+  )
+  for (const { error } of results) fail(error)
 }
 
 export async function setKeptDone(ids: string[], done: boolean): Promise<void> {

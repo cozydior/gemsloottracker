@@ -25,6 +25,7 @@ export interface Summary {
   totalTfsaCents: number
   tfsaPendingCents: number
   pendingTransferIds: string[]
+  pendingTransfers: { id: string; cents: number }[]
   owedCents: number
   profitCents: number
   depositedCents: number
@@ -56,6 +57,7 @@ export function summarize(entries: Entry[]): Summary {
   let tfsa = 0
   let pending = 0
   const pendingIds: string[] = []
+  const pendingItems: { id: string; cents: number }[] = []
   let inFlight = 0
   const pendingCashOuts: Entry[] = []
   const rows: LedgerRow[] = []
@@ -83,10 +85,13 @@ export function summarize(entries: Entry[]): Summary {
         keptIds.push(entry.id)
       }
       tfsa += tfsaCents
-      if (entry.tfsaMoved && entry.status === "confirmed" && tfsaCents > 0) deposited += tfsaCents
+      if (entry.tfsaMoved && entry.status === "confirmed") {
+        deposited += Math.max(0, entry.tfsaMovedCents ?? tfsaCents)
+      }
       if (!entry.tfsaMoved && tfsaCents > 0) {
         pending += tfsaCents
         pendingIds.push(entry.id)
+        pendingItems.push({ id: entry.id, cents: tfsaCents })
       }
     }
 
@@ -111,6 +116,7 @@ export function summarize(entries: Entry[]): Summary {
     totalTfsaCents: tfsa,
     tfsaPendingCents: pending,
     pendingTransferIds: pendingIds,
+    pendingTransfers: pendingItems,
     owedCents: owed,
     profitCents: received - spent,
     depositedCents: deposited,

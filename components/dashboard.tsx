@@ -236,7 +236,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                     size="sm"
                     onClick={() =>
                       void guard(
-                        () => ledger.setTfsaMoved(summary.pendingTransferIds, true),
+                        () => ledger.setTfsaMoved(summary.pendingTransfers, true),
                         () =>
                           party.celebrate("moved", {
                             title: "Moved to your TFSA",

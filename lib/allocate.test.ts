@@ -161,3 +161,13 @@ describe("parseDollarsToCents", () => {
     expect(parseDollarsToCents("1.234")).toBeNull()
   })
 })
+
+describe("deposited is frozen once moved", () => {
+  it("does not shrink when a later purchase on the same day changes the split", () => {
+    const moved = { ...e("transfer", "13", "2026-01-02"), tfsaMoved: true, tfsaMovedCents: 300 }
+    const before = summarize([e("purchase", "10", "2026-01-01"), moved])
+    expect(before.depositedCents).toBe(300)
+    const after = summarize([e("purchase", "10", "2026-01-01"), e("purchase", "2.50", "2026-01-02"), moved])
+    expect(after.depositedCents).toBe(300)
+  })
+})
