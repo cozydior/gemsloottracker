@@ -113,6 +113,20 @@ describe("pending TFSA transfers", () => {
   })
 })
 
+describe("deposited to TFSA", () => {
+  it("only counts TFSA profit from transfers marked as moved", () => {
+    const s = summarize([
+      e("purchase", "10", "2026-01-01"),
+      { ...e("transfer", "13", "2026-01-02"), tfsaMoved: true },
+      e("purchase", "5", "2026-01-03"),
+      e("transfer", "9", "2026-01-04"),
+    ])
+    expect(s.depositedCents).toBe(300)
+    expect(s.rows[1].cumulativeDepositedCents).toBe(300)
+    expect(s.rows[3].cumulativeDepositedCents).toBe(300)
+  })
+})
+
 describe("kept money", () => {
   it("only counts kept amounts not yet acknowledged", () => {
     const s = summarize([

@@ -20,6 +20,7 @@ export interface DayPoint {
   label: string
   longLabel: string
   profitCents: number
+  depositedCents: number
   paperProfitCents: number
   balanceCents: number
   changeCents: number
@@ -63,9 +64,11 @@ export function buildDaily(
         : firstDate
 
   let running = 0
+  let deposited = 0
   for (const r of rows) {
     if (parseISO(r.entry.date) >= start) break
     running = r.cumulativeProfitCents
+    deposited = r.cumulativeDepositedCents
   }
 
   const orderedSnapshots = [...snapshots].sort(
@@ -87,7 +90,10 @@ export function buildDaily(
       snapIndex++
     }
     const inFlightCents = inFlight.reduce((sum, r) => (r.entry.date <= key ? sum + r.entry.amountCents : sum), 0)
-    if (entries.length) running = entries[entries.length - 1].cumulativeProfitCents
+    if (entries.length) {
+      running = entries[entries.length - 1].cumulativeProfitCents
+      deposited = entries[entries.length - 1].cumulativeDepositedCents
+    }
 
     let spent = 0
     let received = 0
@@ -108,6 +114,7 @@ export function buildDaily(
       label: format(day, "MMM d"),
       longLabel: format(day, "EEE, MMM d, yyyy"),
       profitCents: running,
+      depositedCents: deposited,
       paperProfitCents: running + (orderedSnapshots.length ? balance : 0) + inFlightCents,
       balanceCents: balance,
       changeCents: running - before,

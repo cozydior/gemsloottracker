@@ -257,6 +257,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             <ProfitChart
               rows={summary.rows}
               profitCents={summary.profitCents}
+              depositedCents={summary.depositedCents}
               snapshots={ledger.snapshots}
               balanceCents={ledger.balanceCents}
               inFlightCents={summary.inFlightCents}

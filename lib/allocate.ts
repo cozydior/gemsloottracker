@@ -12,6 +12,7 @@ export interface LedgerRow {
   keepCents: number
   tfsaCents: number
   cumulativeProfitCents: number
+  cumulativeDepositedCents: number
 }
 
 export interface Summary {
@@ -26,6 +27,7 @@ export interface Summary {
   pendingTransferIds: string[]
   owedCents: number
   profitCents: number
+  depositedCents: number
   inFlightCents: number
   pendingCashOuts: Entry[]
 }
@@ -48,6 +50,7 @@ export function summarize(entries: Entry[]): Summary {
   let spent = 0
   let received = 0
   let kept = 0
+  let deposited = 0
   let keptWaiting = 0
   const keptIds: string[] = []
   let tfsa = 0
@@ -80,6 +83,7 @@ export function summarize(entries: Entry[]): Summary {
         keptIds.push(entry.id)
       }
       tfsa += tfsaCents
+      if (entry.tfsaMoved) deposited += tfsaCents
       if (!entry.tfsaMoved && tfsaCents > 0) {
         pending += tfsaCents
         pendingIds.push(entry.id)
@@ -93,6 +97,7 @@ export function summarize(entries: Entry[]): Summary {
       keepCents,
       tfsaCents,
       cumulativeProfitCents: received - spent,
+      cumulativeDepositedCents: deposited,
     })
   }
 
@@ -108,6 +113,7 @@ export function summarize(entries: Entry[]): Summary {
     pendingTransferIds: pendingIds,
     owedCents: owed,
     profitCents: received - spent,
+    depositedCents: deposited,
     inFlightCents: inFlight,
     pendingCashOuts,
   }

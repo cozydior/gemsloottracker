@@ -26,7 +26,7 @@ const VIEWS: { key: View; label: string; title: string; hint: string }[] = [
     key: "solid",
     label: "Cashed out",
     title: "Profit deposited to TFSA",
-    hint: "Only money from confirmed transfers, minus everything you spent.",
+    hint: "Only profit you have marked as moved to your TFSA. Money still sitting in your bank does not count.",
   },
 ]
 
@@ -66,7 +66,7 @@ function ChartTooltip({
         {formatSignedCents(Math.round(p.value * 100))}
       </div>
       <div className="text-muted-foreground">
-        {view === "current" ? "profit with Gemsloot balance" : "cashed-out profit"}
+        {view === "current" ? "profit with Gemsloot balance" : "deposited to your TFSA"}
       </div>
       {view === "current" && (
         <div className="mt-1 text-muted-foreground tabular">
@@ -133,6 +133,7 @@ function Pills<T extends string>({
 export function ProfitChart({
   rows,
   profitCents,
+  depositedCents,
   snapshots,
   balanceCents,
   inFlightCents,
@@ -140,6 +141,7 @@ export function ProfitChart({
 }: {
   rows: LedgerRow[]
   profitCents: number
+  depositedCents: number
   snapshots: BalanceSnapshot[]
   balanceCents: number
   inFlightCents: number
@@ -152,13 +154,13 @@ export function ProfitChart({
     () =>
       buildDaily(rows, range, new Date(), snapshots).map((d) => ({
         ...d,
-        value: (view === "current" ? d.paperProfitCents : d.profitCents) / 100,
+        value: (view === "current" ? d.paperProfitCents : d.depositedCents) / 100,
       })),
     [rows, range, snapshots, view]
   )
 
   const paperProfit = profitCents + (balanceReady ? balanceCents : 0) + inFlightCents
-  const shown = view === "current" ? paperProfit : profitCents
+  const shown = view === "current" ? paperProfit : depositedCents
   const up = shown >= 0
   const meta = VIEWS.find((v) => v.key === view)!
 

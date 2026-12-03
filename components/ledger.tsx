@@ -20,7 +20,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { GameIcon } from "@/components/game-icon"
-import { SplitBar } from "@/components/split-bar"
 import { matchesGame, type GameStats } from "@/lib/categories"
 import { AnimatedMoney } from "@/components/motion-bits";
 import { NamedEmote } from "@/components/named-emote";
@@ -222,13 +221,7 @@ export function Ledger({
                       </Button>
                     </div>
                   ) : isTransfer ? (
-                    <div className="grid items-center gap-3 pl-12 sm:grid-cols-[1fr_auto]">
-                      <div className="space-y-1.5">
-                        <SplitBar
-                          keepCents={r.keepCents}
-                          tfsaCents={r.tfsaCents}
-                        />
-                      </div>
+                    <div className="flex items-center pl-12">
                       {r.tfsaCents === 0 ? (
                         <span className="text-xs text-muted-foreground">
                           Nothing to move
@@ -244,7 +237,7 @@ export function Ledger({
                         >
                           {r.entry.tfsaMoved ? (
                             <>
-                              <NamedEmote name="Clap" size={20} /> <Check /> Moved to TFSA
+                              <Check /> Moved to TFSA
                             </>
                           ) : (
                             <>Mark {formatCents(r.tfsaCents)} as moved</>
