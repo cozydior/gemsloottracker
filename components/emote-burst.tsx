@@ -18,7 +18,7 @@ interface Item {
   spin: number
 }
 
-export type CelebrationKind = "transfer" | "moved" | "purchase" | "delete" | "cashout" | "balance"
+export type CelebrationKind = "transfer" | "moved" | "purchase" | "delete" | "cashout" | "balance" | "kept"
 
 interface Banner {
   key: number
@@ -36,6 +36,7 @@ const MOOD_FOR: Record<CelebrationKind, Mood> = {
   delete: "loss",
   cashout: "neutral",
   balance: "neutral",
+  kept: "gain",
 }
 
 const BANNER_EMOTE: Record<CelebrationKind, string> = {
@@ -45,6 +46,7 @@ const BANNER_EMOTE: Record<CelebrationKind, string> = {
   delete: "Sadge",
   cashout: "Prayge",
   balance: "Gladge",
+  kept: "Clap",
 }
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -132,6 +134,8 @@ export function useCelebration() {
         rain({ name: "GAMBA" }, 5)
       } else if (kind === "cashout") {
         rain({ name: "Prayge" }, 4)
+      } else if (kind === "kept") {
+        rain({ name: "Clap" }, 6)
       } else if (kind === "balance") {
         rain("neutral", 3)
       } else {

@@ -10,6 +10,7 @@ export interface Entry {
   note: string
   categoryId: string | null
   tfsaMoved: boolean
+  keptDone: boolean
   createdAt: string
   status: EntryStatus
   grossCents: number | null

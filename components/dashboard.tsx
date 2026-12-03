@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ArrowUpFromLine, ChevronUp, Download, Gem, Landmark, Loader2, LogOut, Pencil, PiggyBank, Plus } from "lucide-react"
+import { ArrowUpFromLine, Check, ChevronUp, Download, Gem, Landmark, Loader2, LogOut, Pencil, PiggyBank, Plus } from "lucide-react"
 import { BalanceDialog, CashOutDialog, ConfirmCashOutDialog } from "@/components/balance-dialogs"
 import { CategoriesDialog } from "@/components/categories-dialog"
 import { EntryDialog, type DialogState } from "@/components/entry-dialog"
@@ -193,9 +193,29 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                 <div className="flex items-center justify-center gap-3">
                   <NamedEmote name="xqcNerd" size={56} />
                   <span className="text-5xl font-semibold tracking-tight text-bank tabular">
-                    <AnimatedMoney cents={summary.totalKeptCents} />
+                    <AnimatedMoney cents={summary.keptWaitingCents} />
                   </span>
                 </div>
+                {summary.keptWaitingCents > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-bank/50 text-bank hover:bg-bank/10"
+                    onClick={() =>
+                      void guard(
+                        () => ledger.setKeptDone(summary.keptWaitingIds, true),
+                        () =>
+                          party.celebrate("kept", {
+                            title: "Kept in your bank",
+                            subtitle: "Your card is covered.",
+                            cents: summary.keptWaitingCents,
+                          })
+                      )
+                    }
+                  >
+                    <Check /> Kept
+                  </Button>
+                )}
               </CardContent>
             </Card>
 

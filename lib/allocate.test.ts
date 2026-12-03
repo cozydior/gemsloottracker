@@ -17,6 +17,7 @@ const e = (
   note: "",
   categoryId: null,
   tfsaMoved: false,
+  keptDone: false,
   createdAt,
   status: "confirmed",
   grossCents: null,
@@ -109,6 +110,19 @@ describe("pending TFSA transfers", () => {
     expect(s.totalTfsaCents).toBe(300 + 400)
     expect(s.tfsaPendingCents).toBe(400)
     expect(s.pendingTransferIds).toHaveLength(1)
+  })
+})
+
+describe("kept money", () => {
+  it("only counts kept amounts not yet acknowledged", () => {
+    const s = summarize([
+      e("purchase", "10", "2026-01-01"),
+      { ...e("transfer", "4", "2026-01-02"), keptDone: true },
+      e("transfer", "13", "2026-01-03"),
+    ])
+    expect(s.totalKeptCents).toBe(1000)
+    expect(s.keptWaitingCents).toBe(600)
+    expect(s.keptWaitingIds).toHaveLength(1)
   })
 })
 

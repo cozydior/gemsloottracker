@@ -25,6 +25,8 @@ The top card, "In your Gemsloot account", is a balance you update by hand (CAD, 
 
 The profit chart has two tabs: "Current" (cashed-out profit plus your Gemsloot balance and anything in flight) and "Cashed out" (confirmed transfers only). To enable balances and cash-outs, run `supabase/migrations/20260103000000_gemsloot_balance_and_cashouts.sql` in the Supabase SQL editor once. The app shows a "Copy the SQL" banner until it is applied.
 
+The "Keep this in your bank" card has a "Kept" button. Click it once you have left that money in your bank and the card goes back to zero. It needs `supabase/migrations/20260104000000_kept_flag.sql` (one column) run in the Supabase SQL editor.
+
 ## Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).

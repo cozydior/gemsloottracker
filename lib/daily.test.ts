@@ -12,6 +12,7 @@ const e = (type: Entry["type"], cents: number, date: string): Entry => ({
   note: "",
   categoryId: null,
   tfsaMoved: false,
+  keptDone: false,
   createdAt: String(n).padStart(6, "0"),
   status: "confirmed",
   grossCents: null,

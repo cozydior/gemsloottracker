@@ -19,6 +19,8 @@ export interface Summary {
   totalSpentCents: number
   totalReceivedCents: number
   totalKeptCents: number
+  keptWaitingCents: number
+  keptWaitingIds: string[]
   totalTfsaCents: number
   tfsaPendingCents: number
   pendingTransferIds: string[]
@@ -46,6 +48,8 @@ export function summarize(entries: Entry[]): Summary {
   let spent = 0
   let received = 0
   let kept = 0
+  let keptWaiting = 0
+  const keptIds: string[] = []
   let tfsa = 0
   let pending = 0
   const pendingIds: string[] = []
@@ -71,6 +75,10 @@ export function summarize(entries: Entry[]): Summary {
       owed -= keepCents
       received += entry.amountCents
       kept += keepCents
+      if (!entry.keptDone && keepCents > 0) {
+        keptWaiting += keepCents
+        keptIds.push(entry.id)
+      }
       tfsa += tfsaCents
       if (!entry.tfsaMoved && tfsaCents > 0) {
         pending += tfsaCents
@@ -93,6 +101,8 @@ export function summarize(entries: Entry[]): Summary {
     totalSpentCents: spent,
     totalReceivedCents: received,
     totalKeptCents: kept,
+    keptWaitingCents: keptWaiting,
+    keptWaitingIds: keptIds,
     totalTfsaCents: tfsa,
     tfsaPendingCents: pending,
     pendingTransferIds: pendingIds,

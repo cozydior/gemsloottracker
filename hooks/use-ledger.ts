@@ -95,6 +95,7 @@ export function useLedger() {
     updateEntry: (id: string, e: NewEntry) => mutate(() => store.updateEntry(id, e)),
     deleteEntry: (id: string) => mutate(() => store.deleteEntry(id)),
     setTfsaMoved: (ids: string[], moved: boolean) => mutate(() => store.setTfsaMoved(ids, moved)),
+    setKeptDone: (ids: string[], done: boolean) => mutate(() => store.setKeptDone(ids, done)),
     addCategory: (c: NewCategory) => mutate(() => store.addCategory(c)),
     updateCategory: (id: string, c: NewCategory) => mutate(() => store.updateCategory(id, c)),
     deleteCategory: (id: string) => mutate(() => store.deleteCategory(id)),
