@@ -18,6 +18,10 @@ const e = (
   categoryId: null,
   tfsaMoved: false,
   createdAt,
+  status: "confirmed",
+  grossCents: null,
+  feeLtc: null,
+  ltcCad: null,
 })
 
 describe("splitTransfer", () => {

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { format, parseISO } from "date-fns";
+import { formatFeeCad, feeCad } from "@/lib/fees";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDownLeft,
@@ -37,6 +38,7 @@ export function Ledger({
   onEdit,
   onDelete,
   onToggleMoved,
+  onConfirm,
   onAdd,
 }: {
   rows: LedgerRow[];
@@ -46,6 +48,7 @@ export function Ledger({
   onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
   onToggleMoved: (entry: Entry, tfsaCents: number) => void;
+  onConfirm: (entry: Entry) => void;
   onAdd: () => void;
 }) {
   const [clapEmote] = useState(() => pickEmote("gain"))
@@ -103,6 +106,7 @@ export function Ledger({
             <AnimatePresence initial={false} mode="popLayout">
             {visible.map((r) => {
               const isTransfer = r.entry.type === "transfer";
+              const isPending = isTransfer && r.entry.status === "pending";
               const game = isTransfer ? undefined : categories.find((c) => c.id === r.entry.categoryId);
               return (
                 <motion.li
@@ -136,7 +140,12 @@ export function Ledger({
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <span>
-                          {isTransfer ? "Money in" : "Money out"} ·{" "}
+                          {isPending
+                            ? "Cash-out pending"
+                            : isTransfer
+                              ? "Money in"
+                              : "Money out"}{" "}
+                          ·{" "}
                           {format(parseISO(r.entry.date), "MMM d, yyyy")}
                         </span>
                         {game && (
@@ -155,10 +164,14 @@ export function Ledger({
                     <span
                       className={cn(
                         "text-sm font-semibold tabular",
-                        isTransfer ? "text-gain" : "text-loss",
+                        isPending
+                          ? "text-bank"
+                          : isTransfer
+                            ? "text-gain"
+                            : "text-loss",
                       )}
                     >
-                      {isTransfer ? "+" : "-"}
+                      {isPending ? "~" : isTransfer ? "+" : "-"}
                       {formatCents(r.entry.amountCents)}
                     </span>
                     <div className="flex">
@@ -181,7 +194,20 @@ export function Ledger({
                     </div>
                   </div>
 
-                  {isTransfer ? (
+                  {isPending ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pl-12">
+                      <p className="text-xs text-muted-foreground tabular">
+                        {r.entry.grossCents !== null &&
+                          `Took out ${formatCents(r.entry.grossCents)}`}
+                        {r.entry.feeLtc !== null && r.entry.ltcCad !== null &&
+                          ` · est. network fee ${formatFeeCad(feeCad(r.entry.feeLtc, r.entry.ltcCad))}`}
+                        {" · "}Enter the final amount once it lands.
+                      </p>
+                      <Button size="sm" onClick={() => onConfirm(r.entry)}>
+                        Confirm final amount
+                      </Button>
+                    </div>
+                  ) : isTransfer ? (
                     <div className="grid items-center gap-3 pl-12 sm:grid-cols-[1fr_auto]">
                       <div className="space-y-1.5">
                         <SplitBar

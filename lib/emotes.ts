@@ -11,6 +11,10 @@ export const EMOTES: EmoteInfo[] = data.emotes
 const byId = new Map(EMOTES.map((e) => [e.id, e]))
 const byName = new Map(EMOTES.map((e) => [e.name, e]))
 
+export function emoteByName(name: string): EmoteInfo | undefined {
+  return byName.get(name)
+}
+
 export function getEmote(id: string): EmoteInfo | undefined {
   return byId.get(id)
 }

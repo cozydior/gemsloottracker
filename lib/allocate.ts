@@ -24,6 +24,8 @@ export interface Summary {
   pendingTransferIds: string[]
   owedCents: number
   profitCents: number
+  inFlightCents: number
+  pendingCashOuts: Entry[]
 }
 
 export function splitTransfer(owedCents: number, transferCents: number): Split {
@@ -47,6 +49,8 @@ export function summarize(entries: Entry[]): Summary {
   let tfsa = 0
   let pending = 0
   const pendingIds: string[] = []
+  let inFlight = 0
+  const pendingCashOuts: Entry[] = []
   const rows: LedgerRow[] = []
 
   for (const entry of sortEntries(entries)) {
@@ -54,7 +58,10 @@ export function summarize(entries: Entry[]): Summary {
     let keepCents = 0
     let tfsaCents = 0
 
-    if (entry.type === "purchase") {
+    if (entry.type === "transfer" && entry.status === "pending") {
+      inFlight += entry.amountCents
+      pendingCashOuts.push(entry)
+    } else if (entry.type === "purchase") {
       owed += entry.amountCents
       spent += entry.amountCents
     } else {
@@ -91,5 +98,7 @@ export function summarize(entries: Entry[]): Summary {
     pendingTransferIds: pendingIds,
     owedCents: owed,
     profitCents: received - spent,
+    inFlightCents: inFlight,
+    pendingCashOuts,
   }
 }

@@ -1,5 +1,6 @@
 import { getSupabase } from "./supabase"
-import type { Category, Entry, NewCategory, NewEntry } from "./types"
+import { BALANCE_MIGRATION_FILE } from "./migration-sql"
+import type { BalanceSnapshot, Category, Entry, NewCategory, NewEntry } from "./types"
 
 interface EntryRow {
   id: string
@@ -10,6 +11,10 @@ interface EntryRow {
   category_id: string | null
   tfsa_moved: boolean
   created_at: string
+  status?: "pending" | "confirmed"
+  gross_cents?: number | null
+  fee_ltc?: number | null
+  ltc_cad?: number | null
 }
 
 function entryFromRow(r: EntryRow): Entry {
@@ -22,6 +27,10 @@ function entryFromRow(r: EntryRow): Entry {
     categoryId: r.category_id,
     tfsaMoved: r.tfsa_moved,
     createdAt: r.created_at,
+    status: r.status ?? "confirmed",
+    grossCents: r.gross_cents == null ? null : Number(r.gross_cents),
+    feeLtc: r.fee_ltc ?? null,
+    ltcCad: r.ltc_cad ?? null,
   }
 }
 
@@ -32,11 +41,23 @@ function entryToRow(e: NewEntry) {
     occurred_on: e.date,
     note: e.note,
     category_id: e.categoryId,
+    ...(e.status ? { status: e.status } : {}),
+    ...(e.grossCents != null ? { gross_cents: e.grossCents } : {}),
+    ...(e.feeLtc != null ? { fee_ltc: e.feeLtc } : {}),
+    ...(e.ltcCad != null ? { ltc_cad: e.ltcCad } : {}),
   }
 }
 
-function fail(error: { message: string } | null) {
-  if (error) throw new Error(error.message)
+const BALANCE_HINT = `Your database needs the balance update. Run ${BALANCE_MIGRATION_FILE} in the Supabase SQL editor.`
+
+const MISSING_COLUMN = ["42703", "PGRST204"]
+const MISSING_TABLE = ["42P01", "PGRST205"]
+
+function fail(error: { message: string; code?: string } | null) {
+  if (!error) return
+  if (error.code && [...MISSING_COLUMN, ...MISSING_TABLE].includes(error.code) && /status|gross|fee_ltc|ltc_cad|balance_snapshots/.test(error.message))
+    throw new Error(BALANCE_HINT)
+  throw new Error(error.message)
 }
 
 export async function listEntries(): Promise<Entry[]> {
@@ -56,6 +77,42 @@ export async function addEntry(entry: NewEntry): Promise<void> {
 
 export async function updateEntry(id: string, entry: NewEntry): Promise<void> {
   const { error } = await getSupabase().from("entries").update(entryToRow(entry)).eq("id", id)
+  fail(error)
+}
+
+export async function confirmCashOut(id: string, amountCents: number, date: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from("entries")
+    .update({ amount_cents: amountCents, occurred_on: date, status: "confirmed" })
+    .eq("id", id)
+  fail(error)
+}
+
+export async function listSnapshots(): Promise<{ snapshots: BalanceSnapshot[]; available: boolean }> {
+  const { data, error } = await getSupabase()
+    .from("balance_snapshots")
+    .select("*")
+    .order("occurred_on", { ascending: true })
+    .order("created_at", { ascending: true })
+  if (error) {
+    if (error.code && MISSING_TABLE.includes(error.code)) return { snapshots: [], available: false }
+    throw new Error(error.message)
+  }
+  return {
+    available: true,
+    snapshots: (data as { id: string; balance_cents: number; occurred_on: string; created_at: string }[]).map((r) => ({
+      id: r.id,
+      balanceCents: Number(r.balance_cents),
+      date: r.occurred_on,
+      createdAt: r.created_at,
+    })),
+  }
+}
+
+export async function addSnapshot(balanceCents: number, date: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from("balance_snapshots")
+    .insert({ balance_cents: balanceCents, occurred_on: date })
   fail(error)
 }
 

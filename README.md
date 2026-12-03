@@ -17,6 +17,14 @@ The profit chart plots one point per day (entries on the same day are grouped). 
 
 Celebrations: logging a transfer or marking money as moved to your TFSA triggers confetti, a rain of emotes and a banner. They respect the "reduce motion" setting. Emotes come from a hand-picked subset of the [7TV set](https://7tv.app/emote-sets/612bbd809d60d44d5240b3dc) and load from the 7TV CDN. To change the subset, edit the names in `scripts/sync-emotes.mjs`, run `node scripts/sync-emotes.mjs`, and adjust the mood lists in `lib/emotes.ts`.
 
+## Gemsloot balance and cash-outs
+
+The top card, "In your Gemsloot account", is a balance you update by hand (CAD, stored exactly as typed). You can also fill in "Gemsloot balance after this" when you log a purchase.
+
+"Cash out" starts a pending transfer. The amount can't exceed your balance. The app takes the live LTC/CAD price (CoinGecko, falling back to Coinbase) and an editable network fee (default 0.00000322 LTC) to show roughly what should land. Pending cash-outs don't touch your splits or solid profit. When the money actually lands, click "Confirm final amount" on the row and enter what you really received (this covers the exchange spread). Only then does it become a normal money-in transfer with its keep/TFSA split. Cancelling a pending cash-out puts the amount back on your balance.
+
+The profit chart has two tabs: "Current" (cashed-out profit plus your Gemsloot balance and anything in flight) and "Cashed out" (confirmed transfers only). To enable balances and cash-outs, run `supabase/migrations/20260103000000_gemsloot_balance_and_cashouts.sql` in the Supabase SQL editor once. The app shows a "Copy the SQL" banner until it is applied.
+
 ## Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).

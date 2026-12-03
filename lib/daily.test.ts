@@ -13,6 +13,10 @@ const e = (type: Entry["type"], cents: number, date: string): Entry => ({
   categoryId: null,
   tfsaMoved: false,
   createdAt: String(n).padStart(6, "0"),
+  status: "confirmed",
+  grossCents: null,
+  feeLtc: null,
+  ltcCad: null,
 })
 
 const today = new Date(2026, 11, 10)
@@ -59,5 +63,32 @@ describe("buildDaily", () => {
     const days = buildDaily(rows, "all", today)
     expect(days[0].date).toBe("2026-10-01")
     expect(days[days.length - 1].date).toBe("2026-12-10")
+  })
+})
+
+describe("buildDaily on paper profit", () => {
+  it("adds the Gemsloot balance and in-flight cash-outs to profit", () => {
+    const pending: Entry = { ...e("transfer", 500, "2026-12-08"), status: "pending", grossCents: 500 }
+    const { rows } = summarize([e("purchase", 1000, "2026-12-02"), e("transfer", 1300, "2026-12-04"), pending])
+    const snaps = [
+      { id: "s1", balanceCents: 2000, date: "2026-12-03", createdAt: "1" },
+      { id: "s2", balanceCents: 1500, date: "2026-12-08", createdAt: "2" },
+    ]
+    const days = buildDaily(rows, "30", today, snaps)
+    const at = (d: string) => days.find((x) => x.date === d)!
+    expect(at("2026-12-02").paperProfitCents).toBe(-1000)
+    expect(at("2026-12-03").paperProfitCents).toBe(-1000 + 2000)
+    expect(at("2026-12-04").profitCents).toBe(300)
+    expect(at("2026-12-04").paperProfitCents).toBe(300 + 2000)
+    expect(at("2026-12-08").paperProfitCents).toBe(300 + 1500 + 500)
+    expect(at("2026-12-08").receivedCents).toBe(0)
+  })
+
+  it("ignores pending cash-outs in the solid profit", () => {
+    const pending: Entry = { ...e("transfer", 500, "2026-12-08"), status: "pending", grossCents: 500 }
+    const { rows, profitCents, inFlightCents } = summarize([e("purchase", 1000, "2026-12-02"), pending])
+    expect(profitCents).toBe(-1000)
+    expect(inFlightCents).toBe(500)
+    expect(buildDaily(rows, "30", today).at(-1)?.profitCents).toBe(-1000)
   })
 })

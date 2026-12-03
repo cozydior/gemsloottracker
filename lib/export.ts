@@ -6,11 +6,12 @@ export function toCsv(summary: Summary, categories: Category[]): string {
   const money = (c: number) => (c / 100).toFixed(2)
   const quote = (s: string) => `"${s.replace(/"/g, '""')}"`
   const lines = summary.rows.map((r) => {
-    const isTransfer = r.entry.type === "transfer"
+    const isPending = r.entry.type === "transfer" && r.entry.status === "pending"
+    const isTransfer = r.entry.type === "transfer" && !isPending
     const game = categories.find((c) => c.id === r.entry.categoryId)?.name ?? ""
     return [
       r.entry.date,
-      r.entry.type,
+      isPending ? "cashout_pending" : r.entry.type,
       quote(game),
       money(r.entry.amountCents),
       quote(r.entry.note),

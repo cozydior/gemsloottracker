@@ -35,7 +35,7 @@ const COPY: Record<EntryType, { title: string; hint: string; placeholder: string
   },
   transfer: {
     title: "Transfer",
-    hint: "Money Gemsloot sent to your bank account.",
+    hint: "A payout that already landed in your bank. To cash out your Gemsloot balance, use the Cash out button.",
     placeholder: "Gemsloot payout",
   },
 }
@@ -44,7 +44,8 @@ type Props = {
   state: DialogState
   categories: Category[]
   onOpenChange: (open: boolean) => void
-  onSubmit: (entry: NewEntry, editingId: string | null) => Promise<void>
+  currentBalanceCents: number
+  onSubmit: (entry: NewEntry, editingId: string | null, balanceAfterCents: number | null) => Promise<void>
   onCreateCategory: (category: NewCategory) => Promise<Category>
 }
 
@@ -58,7 +59,7 @@ export function EntryDialog(props: Props) {
   )
 }
 
-function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory }: Props) {
+function EntryForm({ state, categories, currentBalanceCents, onOpenChange, onSubmit, onCreateCategory }: Props) {
   const editing = state.editing
   const [type, setType] = useState<EntryType>(editing ? editing.type : state.type)
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "")
@@ -67,6 +68,7 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
   const [categoryId, setCategoryId] = useState<string | null>(
     editing ? editing.categoryId : (state.categoryId ?? null)
   )
+  const [balance, setBalance] = useState("")
   const [adding, setAdding] = useState(false)
   const [newName, setNewName] = useState("")
   const [busy, setBusy] = useState(false)
@@ -100,6 +102,14 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
       setError("Pick a date.")
       return
     }
+    let balanceAfter: number | null = null
+    if (type === "purchase" && !editing && balance.trim()) {
+      balanceAfter = parseDollarsToCents(balance)
+      if (balanceAfter === null) {
+        setError("Enter your Gemsloot balance like 3.50, or leave it empty.")
+        return
+      }
+    }
     setBusy(true)
     try {
       await onSubmit(
@@ -110,7 +120,8 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
           note: note.trim(),
           categoryId: type === "purchase" ? categoryId : null,
         },
-        editing?.id ?? null
+        editing?.id ?? null,
+        balanceAfter
       )
       onOpenChange(false)
     } catch (e) {
@@ -145,7 +156,7 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {t === "purchase" ? "Purchase (money out)" : "Transfer (money in)"}
+            {t === "purchase" ? "Purchase (money out)" : "Past transfer (money in)"}
           </button>
         ))}
       </div>
@@ -167,6 +178,30 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
           />
         </div>
       </div>
+
+      {type === "purchase" && !editing && (
+        <div className="grid gap-2">
+          <Label htmlFor="balance">
+            Gemsloot balance after this <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted-foreground">
+              $
+            </span>
+            <Input
+              id="balance"
+              inputMode="decimal"
+              placeholder={centsToInput(currentBalanceCents)}
+              className="pl-6 tabular"
+              value={balance}
+              onChange={(e) => setBalance(e.target.value)}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Got paid back in the game? Type what your balance is now and it updates the Gemsloot balance.
+          </p>
+        </div>
+      )}
 
       {type === "purchase" && (
       <div className="grid gap-2">

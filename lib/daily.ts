@@ -1,5 +1,6 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns"
 import type { LedgerRow } from "./allocate"
+import type { BalanceSnapshot } from "./types"
 
 export type RangeKey = "30" | "60" | "90" | "120" | "360" | "all"
 
@@ -19,6 +20,8 @@ export interface DayPoint {
   label: string
   longLabel: string
   profitCents: number
+  paperProfitCents: number
+  balanceCents: number
   changeCents: number
   spentCents: number
   receivedCents: number
@@ -31,7 +34,12 @@ export interface DayPoint {
 const MIN_ALL_DAYS = 7
 const iso = (d: Date) => format(d, "yyyy-MM-dd")
 
-export function buildDaily(rows: LedgerRow[], range: RangeKey, today: Date = new Date()): DayPoint[] {
+export function buildDaily(
+  rows: LedgerRow[],
+  range: RangeKey,
+  today: Date = new Date(),
+  snapshots: BalanceSnapshot[] = []
+): DayPoint[] {
   if (rows.length === 0) return []
 
   const byDay = new Map<string, LedgerRow[]>()
@@ -60,6 +68,13 @@ export function buildDaily(rows: LedgerRow[], range: RangeKey, today: Date = new
     running = r.cumulativeProfitCents
   }
 
+  const orderedSnapshots = [...snapshots].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)
+  )
+  const inFlight = rows.filter((r) => r.entry.type === "transfer" && r.entry.status === "pending")
+  let snapIndex = 0
+  let balance = 0
+
   const total = differenceInCalendarDays(end, start) + 1
   const points: DayPoint[] = []
   for (let i = 0; i < total; i++) {
@@ -67,6 +82,11 @@ export function buildDaily(rows: LedgerRow[], range: RangeKey, today: Date = new
     const key = iso(day)
     const entries = byDay.get(key) ?? []
     const before = running
+    while (snapIndex < orderedSnapshots.length && orderedSnapshots[snapIndex].date <= key) {
+      balance = orderedSnapshots[snapIndex].balanceCents
+      snapIndex++
+    }
+    const inFlightCents = inFlight.reduce((sum, r) => (r.entry.date <= key ? sum + r.entry.amountCents : sum), 0)
     if (entries.length) running = entries[entries.length - 1].cumulativeProfitCents
 
     let spent = 0
@@ -75,6 +95,7 @@ export function buildDaily(rows: LedgerRow[], range: RangeKey, today: Date = new
     let tfsa = 0
     for (const r of entries) {
       if (r.entry.type === "purchase") spent += r.entry.amountCents
+      else if (r.entry.status === "pending") continue
       else {
         received += r.entry.amountCents
         keep += r.keepCents
@@ -87,6 +108,8 @@ export function buildDaily(rows: LedgerRow[], range: RangeKey, today: Date = new
       label: format(day, "MMM d"),
       longLabel: format(day, "EEE, MMM d, yyyy"),
       profitCents: running,
+      paperProfitCents: running + (orderedSnapshots.length ? balance : 0) + inFlightCents,
+      balanceCents: balance,
       changeCents: running - before,
       spentCents: spent,
       receivedCents: received,
