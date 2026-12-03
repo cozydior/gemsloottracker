@@ -1,6 +1,7 @@
 "use client"
 
 import { Settings2 } from "lucide-react"
+import { motion } from "motion/react"
 import { Emote } from "@/components/emote"
 import { GameIcon } from "@/components/game-icon"
 import { Button } from "@/components/ui/button"
@@ -46,10 +47,15 @@ export function GamesPanel({
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {stats.map((s) => {
+            {stats.map((s, i) => {
               const active = selectedId === s.id
               return (
-                <li key={s.id}>
+                <motion.li
+                  key={s.id}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 200, damping: 22, delay: Math.min(i, 8) * 0.04 }}
+                >
                   <button
                     type="button"
                     onClick={() => onSelect(active ? null : s.id)}
@@ -72,13 +78,16 @@ export function GamesPanel({
                       </span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div
+                      <motion.div
                         className="h-full rounded-full"
-                        style={{ width: `${(s.spentCents / maxSpent) * 100}%`, background: s.color }}
+                        style={{ background: s.color }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(s.spentCents / maxSpent) * 100}%` }}
+                        transition={{ type: "spring", stiffness: 80, damping: 18 }}
                       />
                     </div>
                   </button>
-                </li>
+                </motion.li>
               )
             })}
           </ul>

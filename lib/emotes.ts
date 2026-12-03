@@ -6,7 +6,6 @@ export interface EmoteInfo {
   animated: boolean
 }
 
-export const EMOTE_SET_NAME: string = data.set
 export const EMOTES: EmoteInfo[] = data.emotes
 
 const byId = new Map(EMOTES.map((e) => [e.id, e]))
@@ -28,11 +27,16 @@ function pool(names: string[]): EmoteInfo[] {
 export type Mood = "gain" | "loss" | "neutral" | "wait"
 
 export const MOODS: Record<Mood, EmoteInfo[]> = {
-  gain: pool(["POGGERS", "PogU", "Pog", "Clap", "widepeepoHappy", "catJAM", "wideVIBE", "pepeJAM", "PagMan", "Happi", "peepoHey"]),
-  loss: pool(["Sadge", "PepeHands", "Prayge", "widepeepoSad", "Sadeg", "Madge", "reeferSad", "FeelsRainMan"]),
-  neutral: pool(["GAMBA", "Aware", "Clueless", "PauseChamp", "DinkDonk"]),
-  wait: pool(["Hmm", "Thinking1", "Aware", "PauseChamp"]),
+  gain: pool(["POGGERS", "PogU", "PagMan", "PagChomp", "Clap", "HandsUp", "catJAM", "wideVIBE", "HYPERS", "ppHop", "Happi", "widepeepoHappy", "peepoClap"]),
+  loss: pool(["Sadge", "PepeHands", "Prayge", "widepeepoSad", "FeelsRainMan", "Madge"]),
+  neutral: pool(["GAMBA", "Clueless", "Copege", "Aware", "PepeLaugh", "CanIHaveADollar"]),
+  wait: pool(["Hmm", "Thinking1", "PauseChamp", "TeaTime", "DinkDonk"]),
 }
+
+export const ICON_EMOTES: EmoteInfo[] = pool([
+  "GAMBA", "POGGERS", "PagMan", "catJAM", "Clap", "HYPERS", "peepoHey", "Clueless", "PepeLaugh", "Hmm", "Sadge",
+  "Pepega", "Gladge", "CanIHaveADollar", "OMEGALUL", "TeaTime",
+])
 
 export function pickEmote(mood: Mood): EmoteInfo {
   const list = MOODS[mood]

@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { format, parseISO } from "date-fns"
+import { motion } from "motion/react"
 import {
   Area,
   AreaChart,
@@ -16,8 +16,10 @@ import {
   YAxis,
 } from "recharts"
 import { MoodEmote } from "@/components/mood-emote"
+import { AnimatedMoney } from "@/components/motion-bits"
 import { Card, CardContent } from "@/components/ui/card"
 import type { LedgerRow } from "@/lib/allocate"
+import { buildDaily, DEFAULT_RANGE, RANGES, type DayPoint, type RangeKey } from "@/lib/daily"
 import { formatCents, formatSignedCents } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
@@ -28,12 +30,10 @@ const TFSA = "#3d95ff"
 const BANK = "#f5b94a"
 const axis = { fontSize: 11, fill: "#6b7d9c" }
 
-interface Point {
-  label: string
-  date: string
-  note: string
-  kind: string
+interface Point extends DayPoint {
   profit: number
+  bank: number
+  tfsa: number
 }
 
 function PulseDot({ cx, cy }: { cx?: number; cy?: number }) {
@@ -51,47 +51,44 @@ function ProfitTooltip({ active, payload }: { active?: boolean; payload?: { payl
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <div className="rounded-xl border bg-popover/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
-      <div className="text-muted-foreground">{p.date}</div>
-      {p.note && <div className="mt-0.5 font-medium text-foreground">{p.note}</div>}
-      <div className="mt-1 text-sm font-semibold tabular text-foreground">
-        {formatSignedCents(Math.round(p.profit * 100))}
-      </div>
-      <div className="text-muted-foreground">profit so far</div>
+    <div className="max-w-56 rounded-xl border bg-popover/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+      <div className="text-muted-foreground">{p.longLabel}</div>
+      <div className="mt-1 text-sm font-semibold tabular text-foreground">{formatSignedCents(p.profitCents)}</div>
+      <div className="text-muted-foreground">profit by end of day</div>
+      {p.count > 0 ? (
+        <div className="mt-1.5 space-y-0.5 border-t pt-1.5">
+          <div className={cn("tabular", p.changeCents >= 0 ? "text-gain" : "text-loss")}>
+            {p.changeCents >= 0 ? "▲" : "▼"} {formatCents(Math.abs(p.changeCents))} today
+          </div>
+          {p.notes.slice(0, 3).map((n, i) => (
+            <div key={i} className="truncate text-muted-foreground">
+              {n}
+            </div>
+          ))}
+          {p.notes.length > 3 && <div className="text-muted-foreground">+{p.notes.length - 3} more</div>}
+        </div>
+      ) : (
+        <div className="mt-1 text-muted-foreground">No activity</div>
+      )}
     </div>
   )
 }
 
 export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCents: number }) {
   const [view, setView] = useState<View>("profit")
+  const [range, setRange] = useState<RangeKey>(DEFAULT_RANGE)
 
-  const data = useMemo<Point[]>(() => {
-    if (rows.length === 0) return []
-    const start: Point = { label: "", date: "Start", note: "", kind: "start", profit: 0 }
-    return [
-      start,
-      ...rows.map((r) => ({
-        label: format(parseISO(r.entry.date), "MMM d"),
-        date: format(parseISO(r.entry.date), "MMM d, yyyy"),
-        note:
-          r.entry.note || (r.entry.type === "transfer" ? "Gemsloot transfer" : "Purchase"),
-        kind: r.entry.type,
-        profit: r.cumulativeProfitCents / 100,
-      })),
-    ]
-  }, [rows])
-
-  const splitData = useMemo(
+  const data = useMemo<Point[]>(
     () =>
-      rows
-        .filter((r) => r.entry.type === "transfer")
-        .map((r) => ({
-          label: format(parseISO(r.entry.date), "MMM d"),
-          bank: r.keepCents / 100,
-          tfsa: r.tfsaCents / 100,
-        })),
-    [rows]
+      buildDaily(rows, range).map((d) => ({
+        ...d,
+        profit: d.profitCents / 100,
+        bank: d.keepCents / 100,
+        tfsa: d.tfsaCents / 100,
+      })),
+    [rows, range]
   )
+  const hasTransfers = data.some((d) => d.tfsaCents > 0 || d.keepCents > 0)
 
   const lastChange =
     rows.length > 1
@@ -118,7 +115,7 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
                     up ? "text-gain" : "text-loss"
                   )}
                 >
-                  {formatSignedCents(profitCents)}
+                  <AnimatedMoney cents={profitCents} signed />
                 </span>
                 {rows.length > 0 && (
                   <MoodEmote mood={up ? "gain" : "loss"} size={36} className="self-center" />
@@ -153,20 +150,55 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
                 type="button"
                 onClick={() => setView(v)}
                 className={cn(
-                  "rounded-md px-3 py-1 font-medium transition-colors",
-                  view === v
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                  "relative rounded-md px-3 py-1 font-medium transition-colors",
+                  view === v ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {label}
+                {view === v && (
+                  <motion.span
+                    layoutId="view-pill"
+                    className="absolute inset-0 rounded-md bg-primary"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span className="relative">{label}</span>
               </button>
             ))}
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-xs" role="radiogroup" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                role="radio"
+                aria-checked={range === r.key}
+                onClick={() => setRange(r.key)}
+                className={cn(
+                  "relative rounded-md px-2.5 py-1 font-medium tabular transition-colors",
+                  range === r.key ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {range === r.key && (
+                  <motion.span
+                    layoutId="range-pill"
+                    className="absolute inset-0 rounded-md bg-primary"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span className="relative">{r.label}</span>
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {range === "all" ? "Every day since your first entry" : `Last ${range} days, one point per day`}
+          </span>
+        </div>
+
         <div className="h-64 w-full">
-          {(view === "profit" ? data.length === 0 : splitData.length === 0) ? (
+          {(view === "profit" ? data.length === 0 : !hasTransfers) ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               <MoodEmote mood="wait" size={64} />
               {view === "profit"
@@ -175,7 +207,7 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
             </div>
           ) : view === "profit" ? (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
+              <AreaChart key={range} data={data} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={lineColor} stopOpacity={0.32} />
@@ -183,7 +215,7 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="#1b2742" strokeDasharray="2 6" vertical={false} />
-                <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={32} />
+                <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={36} />
                 <YAxis
                   orientation="right"
                   tick={axis}
@@ -228,9 +260,9 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
             </ResponsiveContainer>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={splitData} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
+              <BarChart data={data} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#1b2742" strokeDasharray="2 6" vertical={false} />
-                <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={16} />
+                <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
                 <YAxis
                   orientation="right"
                   tick={axis}
@@ -248,6 +280,7 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
                     fontSize: 12,
                   }}
                   labelStyle={{ color: "#8093b3" }}
+                  labelFormatter={(_, items) => items?.[0]?.payload?.longLabel ?? ""}
                   formatter={(v, name) => [
                     formatCents(Math.round(Number(v) * 100)),
                     name === "bank" ? "Stays in bank" : "Goes to TFSA",

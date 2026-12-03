@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Landmark, PiggyBank } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { MoodEmote } from "@/components/mood-emote"
 import { SplitBar } from "@/components/split-bar"
 import { splitTransfer } from "@/lib/allocate"
 import { formatCents, parseDollarsToCents } from "@/lib/money"
@@ -54,17 +55,21 @@ export function NextTransfer({ owedCents }: { owedCents: number }) {
                 <div className="mt-1 text-xl font-semibold tabular">{formatCents(split.tfsaCents)}</div>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <MoodEmote mood={split.tfsaCents > 0 ? "gain" : "neutral"} size={28} />
               {stillOwed > 0
                 ? `After this you will still need ${formatCents(stillOwed)} in the bank for unpaid spending.`
                 : "This pays back everything you have spent so far."}
             </p>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+          <p className="flex items-center gap-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+            <MoodEmote mood="wait" size={40} />
+            <span>
             {owedCents > 0
               ? `Right now ${formatCents(owedCents)} of your spending is waiting to be paid back.`
               : "Nothing is waiting to be paid back, so a new transfer would go entirely to your TFSA."}
+            </span>
           </p>
         )}
       </CardContent>

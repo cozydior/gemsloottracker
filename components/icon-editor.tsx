@@ -3,10 +3,11 @@
 import { useRef, useState } from "react"
 import { ImagePlus, Smile, X } from "lucide-react"
 import { toast } from "sonner"
-import { EmotePicker } from "@/components/emote-picker"
+import { Emote } from "@/components/emote"
 import { GameIcon } from "@/components/game-icon"
 import { Button } from "@/components/ui/button"
-import { emoteIcon, ICON_EMOTE_PREFIX } from "@/lib/emotes"
+import { emoteIcon, ICON_EMOTES } from "@/lib/emotes"
+import { cn } from "@/lib/utils"
 import { fileToIconDataUrl } from "@/lib/image"
 
 export function IconEditor({
@@ -66,15 +67,26 @@ export function IconEditor({
         />
       </div>
       {picking && (
-        <EmotePicker
-          maxHeight={180}
-          size={32}
-          selectedId={icon?.startsWith(ICON_EMOTE_PREFIX) ? icon.slice(ICON_EMOTE_PREFIX.length) : null}
-          onPick={(e) => {
-            onChange(emoteIcon(e.id))
-            setPicking(false)
-          }}
-        />
+        <div className="flex flex-wrap gap-1 rounded-lg border bg-background/40 p-2">
+          {ICON_EMOTES.map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              title={e.name}
+              aria-label={e.name}
+              onClick={() => {
+                onChange(emoteIcon(e.id))
+                setPicking(false)
+              }}
+              className={cn(
+                "rounded-md p-1 transition-transform hover:scale-125 hover:bg-accent",
+                icon === emoteIcon(e.id) && "bg-primary/20 ring-1 ring-primary"
+              )}
+            >
+              <Emote id={e.id} size={32} />
+            </button>
+          ))}
+        </div>
       )}
     </div>
   )

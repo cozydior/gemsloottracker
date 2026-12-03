@@ -4,10 +4,10 @@ import { useMemo, useState } from "react"
 import { Download, Landmark, Loader2, LogOut, PiggyBank, Plus } from "lucide-react"
 import { CategoriesDialog } from "@/components/categories-dialog"
 import { EntryDialog, type DialogState } from "@/components/entry-dialog"
-import { EmoteWall } from "@/components/emote-wall"
 import { GamesPanel } from "@/components/games-panel"
-import { useEmoteBurst } from "@/components/emote-burst"
+import { useCelebration } from "@/components/emote-burst"
 import { MoodEmote } from "@/components/mood-emote"
+import { AnimatedMoney, Reveal } from "@/components/motion-bits"
 import { Ledger } from "@/components/ledger"
 import { Logo } from "@/components/logo"
 import { NextTransfer } from "@/components/next-transfer"
@@ -26,22 +26,39 @@ import { useLedger } from "@/hooks/use-ledger"
 import { statsByGame } from "@/lib/categories"
 import { notify } from "@/lib/notify"
 import { download, toCsv } from "@/lib/export"
-import { formatCents, formatSignedCents } from "@/lib/money"
+import { formatCents } from "@/lib/money"
+import { MotionConfig, motion } from "motion/react"
 import { cn } from "@/lib/utils"
 import type { Entry, EntryType } from "@/lib/types"
 
-function MiniStat({ label, value, className }: { label: string; value: string; className?: string }) {
+function MiniStat({
+  label,
+  cents,
+  signed,
+  className,
+}: {
+  label: string
+  cents: number
+  signed?: boolean
+  className?: string
+}) {
   return (
-    <div className="rounded-xl border bg-card/60 px-4 py-3">
+    <motion.div
+      whileHover={{ y: -3 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className="rounded-xl border bg-card/60 px-4 py-3"
+    >
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("mt-0.5 text-lg font-semibold tabular", className)}>{value}</div>
-    </div>
+      <div className={cn("mt-0.5 text-lg font-semibold tabular", className)}>
+        <AnimatedMoney cents={cents} signed={signed} />
+      </div>
+    </motion.div>
   )
 }
 
 export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const ledger = useLedger()
-  const burst = useEmoteBurst()
+  const party = useCelebration()
   const { summary, categories } = ledger
   const [dialog, setDialog] = useState<DialogState>({ open: false, type: "purchase", editing: null })
   const [manageOpen, setManageOpen] = useState(false)
@@ -55,16 +72,10 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   const openAdd = (type: EntryType) =>
     setDialog({ open: true, type, editing: null, categoryId: filter?.id ?? null })
 
-  async function guard(
-    action: () => Promise<unknown>,
-    success?: { message: string; mood: "gain" | "loss" | "neutral"; burst?: boolean }
-  ) {
+  async function guard(action: () => Promise<unknown>, after?: () => void) {
     try {
       await action()
-      if (success) {
-        notify(success.message, success.mood)
-        if (success.burst) burst.fire(success.mood)
-      }
+      after?.()
     } catch (e) {
       notify(e instanceof Error ? e.message : "Something went wrong", "loss")
     }
@@ -73,7 +84,14 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   async function confirmDelete() {
     if (!toDelete) return
     setDeleting(true)
-    await guard(() => ledger.deleteEntry(toDelete.id), { message: "Entry deleted", mood: "loss" })
+    const removed = toDelete
+    await guard(() => ledger.deleteEntry(removed.id), () =>
+      party.celebrate("delete", {
+        title: "Entry deleted",
+        subtitle: "Every split after it was recalculated.",
+        cents: removed.amountCents,
+      })
+    )
     setDeleting(false)
     setToDelete(null)
   }
@@ -82,6 +100,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   const movedCents = summary.totalTfsaCents - pending
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-5 sm:px-6 sm:py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo className="h-14" priority />
@@ -123,8 +142,8 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         </div>
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-2">
-            <Card className="glow-card relative overflow-hidden border-tfsa/30">
+          <Reveal delay={0.05} className="grid gap-4 md:grid-cols-2">
+            <Card className="glow-card relative overflow-hidden border-tfsa/30 transition-transform duration-300 hover:-translate-y-1">
               <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-tfsa/20 blur-3xl" />
               <CardContent className="relative space-y-3">
                 <MoodEmote
@@ -136,7 +155,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                   <PiggyBank className="size-4 text-tfsa" /> Move this to your TFSA
                 </div>
                 <div className="text-5xl font-semibold tracking-tight text-tfsa tabular sm:text-6xl">
-                  {formatCents(pending)}
+                  <AnimatedMoney cents={pending} />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">
@@ -148,11 +167,15 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                     <Button
                       size="sm"
                       onClick={() =>
-                        void guard(() => ledger.setTfsaMoved(summary.pendingTransferIds, true), {
-                          message: "Marked as moved",
-                          mood: "gain",
-                          burst: true,
-                        })
+                        void guard(
+                          () => ledger.setTfsaMoved(summary.pendingTransferIds, true),
+                          () =>
+                            party.celebrate("moved", {
+                              title: "Moved to your TFSA",
+                              subtitle: "Free money, now working for you.",
+                              cents: pending,
+                            })
+                        )
                       }
                     >
                       Mark all as moved
@@ -162,7 +185,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
               </CardContent>
             </Card>
 
-            <Card className="relative overflow-hidden border-bank/25">
+            <Card className="relative overflow-hidden border-bank/25 transition-transform duration-300 hover:-translate-y-1">
               <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-bank/10 blur-3xl" />
               <CardContent className="relative space-y-3">
                 <MoodEmote
@@ -174,7 +197,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                   <Landmark className="size-4 text-bank" /> Keep this in your bank
                 </div>
                 <div className="text-5xl font-semibold tracking-tight text-bank tabular sm:text-6xl">
-                  {formatCents(summary.owedCents)}
+                  <AnimatedMoney cents={summary.owedCents} />
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Spending that Gemsloot has not paid back yet. It covers your card until later transfers
@@ -182,20 +205,22 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                 </p>
               </CardContent>
             </Card>
-          </section>
+          </Reveal>
 
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <MiniStat label="You spent" value={formatCents(summary.totalSpentCents)} className="text-loss" />
-            <MiniStat label="Gemsloot paid you" value={formatCents(summary.totalReceivedCents)} className="text-gain" />
+          <Reveal delay={0.12} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <MiniStat label="You spent" cents={summary.totalSpentCents} className="text-loss" />
+            <MiniStat label="Gemsloot paid you" cents={summary.totalReceivedCents} className="text-gain" />
             <MiniStat
               label="Profit so far"
-              value={formatSignedCents(summary.profitCents)}
+              cents={summary.profitCents}
+              signed
               className={summary.profitCents >= 0 ? "text-gain" : "text-loss"}
             />
-            <MiniStat label="Sent to TFSA, all time" value={formatCents(summary.totalTfsaCents)} className="text-tfsa" />
-          </section>
+            <MiniStat label="Sent to TFSA, all time" cents={summary.totalTfsaCents} className="text-tfsa" />
+          </Reveal>
 
-          <ol className="grid gap-3 rounded-2xl border bg-card/40 p-4 text-sm sm:grid-cols-3">
+          <Reveal delay={0.2}>
+<ol className="grid gap-3 rounded-2xl border bg-card/40 p-4 text-sm sm:grid-cols-3">
             {[
               ["Log what you spend", "Add every purchase you make in a game."],
               ["Log what you get", "Add each Gemsloot transfer when it lands in your bank."],
@@ -212,21 +237,23 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
               </li>
             ))}
           </ol>
+</Reveal>
 
-          <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <Reveal delay={0.26} className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
             <ProfitChart rows={summary.rows} profitCents={summary.profitCents} />
             <NextTransfer owedCents={summary.owedCents} />
-          </section>
+          </Reveal>
 
+          <Reveal delay={0.32}>
           <GamesPanel
             stats={games}
             selectedId={filterId}
             onSelect={setFilterId}
             onManage={() => setManageOpen(true)}
           />
+          </Reveal>
 
-          <EmoteWall />
-
+          <Reveal delay={0.4}>
           <Ledger
             rows={summary.rows}
             categories={categories}
@@ -235,17 +262,25 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             onAdd={() => openAdd("purchase")}
             onEdit={(entry) => setDialog({ open: true, type: entry.type, editing: entry })}
             onDelete={setToDelete}
-            onToggleMoved={(entry) =>
+            onToggleMoved={(entry, tfsaCents) =>
               void guard(
                 () => ledger.setTfsaMoved([entry.id], !entry.tfsaMoved),
-                entry.tfsaMoved ? undefined : { message: "Moved to TFSA", mood: "gain", burst: true }
+                entry.tfsaMoved
+                  ? undefined
+                  : () =>
+                      party.celebrate("moved", {
+                        title: "Moved to your TFSA",
+                        subtitle: "Another one in the vault.",
+                        cents: tfsaCents,
+                      })
               )
             }
           />
+          </Reveal>
         </>
       )}
 
-      {burst.layer}
+      {party.layer}
 
       <EntryDialog
         state={dialog}
@@ -256,10 +291,18 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
           if (editingId) await ledger.updateEntry(editingId, entry)
           else await ledger.addEntry(entry)
           if (editingId) notify("Entry updated", "neutral")
-          else if (entry.type === "transfer") {
-            notify("Transfer added", "gain")
-            burst.fire("gain")
-          } else notify("Purchase added", "neutral")
+          else if (entry.type === "transfer")
+            party.celebrate("transfer", {
+              title: "Gemsloot paid you",
+              subtitle: "Your split is ready in All activity.",
+              cents: entry.amountCents,
+            })
+          else
+            party.celebrate("purchase", {
+              title: "Purchase logged",
+              subtitle: "Waiting on the payout.",
+              cents: entry.amountCents,
+            })
         }}
       />
 
@@ -296,5 +339,6 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         </DialogContent>
       </Dialog>
     </div>
+    </MotionConfig>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { format, parseISO } from "date-fns";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -44,9 +45,10 @@ export function Ledger({
   onClearFilter: () => void;
   onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
-  onToggleMoved: (entry: Entry) => void;
+  onToggleMoved: (entry: Entry, tfsaCents: number) => void;
   onAdd: () => void;
 }) {
+  const [clapEmote] = useState(() => pickEmote("gain"))
   const [emptyEmote] = useState(() => pickEmote("neutral"))
   const visible = [...rows]
     .reverse()
@@ -98,11 +100,20 @@ export function Ledger({
           </div>
         ) : (
           <ul className="divide-y">
+            <AnimatePresence initial={false} mode="popLayout">
             {visible.map((r) => {
               const isTransfer = r.entry.type === "transfer";
               const game = isTransfer ? undefined : categories.find((c) => c.id === r.entry.categoryId);
               return (
-                <li key={r.entry.id} className="space-y-3 px-4 py-4 sm:px-6">
+                <motion.li
+                  key={r.entry.id}
+                  layout
+                  initial={{ opacity: 0, x: -24, scale: 0.98 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 40, scale: 0.97 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                  className="space-y-3 px-4 py-4 transition-colors hover:bg-white/[0.02] sm:px-6"
+                >
                   <div className="flex items-center gap-3">
                     <div
                       className={cn(
@@ -197,11 +208,11 @@ export function Ledger({
                           className={
                             r.entry.tfsaMoved ? "text-gain" : undefined
                           }
-                          onClick={() => onToggleMoved(r.entry)}
+                          onClick={() => onToggleMoved(r.entry, r.tfsaCents)}
                         >
                           {r.entry.tfsaMoved ? (
                             <>
-                              <Check /> Moved to TFSA
+                              <Emote id={clapEmote.id} size={20} /> <Check /> Moved to TFSA
                             </>
                           ) : (
                             <>Mark {formatCents(r.tfsaCents)} as moved</>
@@ -215,9 +226,10 @@ export function Ledger({
                       {formatCents(r.owedAfterCents)}
                     </p>
                   )}
-                </li>
+                </motion.li>
               );
             })}
+            </AnimatePresence>
           </ul>
         )}
       </CardContent>

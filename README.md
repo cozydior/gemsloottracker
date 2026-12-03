@@ -11,7 +11,11 @@ Entries are processed in date order (purchases before transfers on the same day)
 
 Spending that a transfer does not cover carries over to the next transfer. Totals are always recalculated from the raw entries, so editing or deleting an entry fixes every split after it. Amounts are stored as integer cents.
 
-Each transfer has a "Mark as moved" button so the dashboard can show how much is still waiting to be moved to your TFSA. Purchases and transfers can be tagged with a game, and the "By game" panel shows spent, received and profit per game.
+Each transfer has a "Mark as moved" button so the dashboard can show how much is still waiting to be moved to your TFSA. Purchases (not transfers) can be tagged with a game, and the "Spending by game" panel shows how much you have spent on each one. Each game can have its own logo: upload an image or pick an emote in Manage games. Logos are stored on the game row, so run `supabase/migrations/20260102000000_category_icons.sql` in the Supabase SQL editor once to enable them.
+
+The profit chart plots one point per day (entries on the same day are grouped). It shows the last 30 days by default, with 60, 90, 120, 360 days and all-time as options.
+
+Celebrations: logging a transfer or marking money as moved to your TFSA triggers confetti, a rain of emotes and a banner. They respect the "reduce motion" setting. Emotes come from a hand-picked subset of the [7TV set](https://7tv.app/emote-sets/612bbd809d60d44d5240b3dc) and load from the 7TV CDN. To change the subset, edit the names in `scripts/sync-emotes.mjs`, run `node scripts/sync-emotes.mjs`, and adjust the mood lists in `lib/emotes.ts`.
 
 ## Set up Supabase
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import type { Session } from "@supabase/supabase-js"
-import { Loader2 } from "lucide-react"
+import { MoodEmote } from "@/components/mood-emote"
 import { AuthGate } from "@/components/auth-gate"
 import { Dashboard } from "@/components/dashboard"
 import { SetupScreen } from "@/components/setup-screen"
@@ -28,7 +28,7 @@ export function AppShell() {
   if (!ready) {
     return (
       <div className="flex flex-1 items-center justify-center text-muted-foreground">
-        <Loader2 className="size-5 animate-spin" />
+        <MoodEmote mood="gain" size={64} />
       </div>
     )
   }
