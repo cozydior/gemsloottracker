@@ -290,19 +290,6 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             totalSpentCents={summary.totalSpentCents}
             totalReceivedCents={summary.totalReceivedCents}
             onDelete={setToDelete}
-            onToggleMoved={(entry, tfsaCents) =>
-              void guard(
-                () => ledger.setTfsaMoved([entry.id], !entry.tfsaMoved),
-                entry.tfsaMoved
-                  ? undefined
-                  : () =>
-                      party.celebrate("moved", {
-                        title: "Moved to your TFSA",
-                        subtitle: "Another one in the vault.",
-                        cents: tfsaCents,
-                      })
-              )
-            }
           />
           </Reveal>
         </>

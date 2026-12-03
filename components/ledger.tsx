@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Check,
   Pencil,
   Trash2,
   X,
@@ -35,7 +34,6 @@ export function Ledger({
   onClearFilter,
   onEdit,
   onDelete,
-  onToggleMoved,
   onConfirm,
   onAdd,
   totalSpentCents,
@@ -47,7 +45,6 @@ export function Ledger({
   onClearFilter: () => void;
   onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
-  onToggleMoved: (entry: Entry, tfsaCents: number) => void;
   onConfirm: (entry: Entry) => void;
   onAdd: () => void;
   totalSpentCents: number;
@@ -219,31 +216,6 @@ export function Ledger({
                       <Button size="sm" onClick={() => onConfirm(r.entry)}>
                         Confirm final amount
                       </Button>
-                    </div>
-                  ) : isTransfer ? (
-                    <div className="flex items-center pl-12">
-                      {r.tfsaCents === 0 ? (
-                        <span className="text-xs text-muted-foreground">
-                          Nothing to move
-                        </span>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant={r.entry.tfsaMoved ? "ghost" : "outline"}
-                          className={
-                            r.entry.tfsaMoved ? "text-gain" : undefined
-                          }
-                          onClick={() => onToggleMoved(r.entry, r.tfsaCents)}
-                        >
-                          {r.entry.tfsaMoved ? (
-                            <>
-                              <Check /> Moved to TFSA
-                            </>
-                          ) : (
-                            <>Mark {formatCents(r.tfsaCents)} as moved</>
-                          )}
-                        </Button>
-                      )}
                     </div>
                   ) : null}
                 </motion.li>
