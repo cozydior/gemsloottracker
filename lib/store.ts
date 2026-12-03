@@ -95,7 +95,12 @@ export async function updateEntry(id: string, entry: NewEntry): Promise<void> {
 export async function confirmCashOut(id: string, amountCents: number, date: string): Promise<void> {
   const { error } = await getSupabase()
     .from("entries")
-    .update({ amount_cents: amountCents, occurred_on: date, status: "confirmed" })
+    .update({
+      amount_cents: amountCents,
+      occurred_on: date,
+      status: "confirmed",
+      created_at: new Date().toISOString(),
+    })
     .eq("id", id)
   fail(error)
 }
@@ -139,6 +144,20 @@ export async function setTfsaMoved(items: { id: string; cents: number }[], moved
         .eq("id", id)
     )
   )
+  const missingCol = results.some(
+    ({ error }) => error?.code && MISSING_COLUMN.includes(error.code) && /tfsa_moved_cents/.test(error.message)
+  )
+  if (missingCol) {
+    const { error } = await db
+      .from("entries")
+      .update({ tfsa_moved: moved })
+      .in(
+        "id",
+        items.map((i) => i.id)
+      )
+    fail(error)
+    return
+  }
   for (const { error } of results) fail(error)
 }
 

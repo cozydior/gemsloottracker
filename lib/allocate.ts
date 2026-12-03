@@ -41,7 +41,6 @@ export function splitTransfer(owedCents: number, transferCents: number): Split {
 export function sortEntries(entries: Entry[]): Entry[] {
   return [...entries].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1
-    if (a.type !== b.type) return a.type === "purchase" ? -1 : 1
     return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
   })
 }

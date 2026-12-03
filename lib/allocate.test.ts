@@ -66,10 +66,16 @@ describe("summarize", () => {
     expect(s.rows[0]).toMatchObject({ keepCents: 0, tfsaCents: 500 })
   })
 
-  it("orders purchases before transfers on the same day", () => {
-    const s = summarize([e("transfer", "13", "2026-01-01"), e("purchase", "10", "2026-01-01")])
-    expect(s.rows[0].entry.type).toBe("purchase")
-    expect(s.rows[1]).toMatchObject({ keepCents: 1000, tfsaCents: 300 })
+  it("keeps same-day entries in the order they were added", () => {
+    const transfer = { ...e("transfer", "17.28", "2026-01-01"), tfsaMoved: true }
+    const purchase = e("purchase", "0.77", "2026-01-01")
+    const s = summarize([transfer, purchase])
+    expect(s.rows[0].entry.type).toBe("transfer")
+    expect(s.rows[0]).toMatchObject({ keepCents: 0, tfsaCents: 1728 })
+    expect(s.depositedCents).toBe(1728)
+    expect(s.owedCents).toBe(77)
+    expect(s.keptWaitingCents).toBe(0)
+    expect(s.profitCents).toBe(1651)
   })
 
   it("recalculates when an earlier entry is inserted", () => {
@@ -163,11 +169,11 @@ describe("parseDollarsToCents", () => {
 })
 
 describe("deposited is frozen once moved", () => {
-  it("does not shrink when a later purchase on the same day changes the split", () => {
+  it("does not shrink when a backdated purchase changes the split", () => {
     const moved = { ...e("transfer", "13", "2026-01-02"), tfsaMoved: true, tfsaMovedCents: 300 }
     const before = summarize([e("purchase", "10", "2026-01-01"), moved])
     expect(before.depositedCents).toBe(300)
-    const after = summarize([e("purchase", "10", "2026-01-01"), e("purchase", "2.50", "2026-01-02"), moved])
+    const after = summarize([e("purchase", "10", "2026-01-01"), e("purchase", "2.50", "2026-01-01"), moved])
     expect(after.depositedCents).toBe(300)
   })
 })
