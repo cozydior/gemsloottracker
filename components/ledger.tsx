@@ -228,14 +228,6 @@ export function Ledger({
                           keepCents={r.keepCents}
                           tfsaCents={r.tfsaCents}
                         />
-                        <div className="flex flex-wrap justify-between gap-x-4 text-xs tabular">
-                          <span className="text-bank">
-                            Stays in bank {formatCents(r.keepCents)}
-                          </span>
-                          <span className="text-tfsa">
-                            Goes to TFSA {formatCents(r.tfsaCents)}
-                          </span>
-                        </div>
                       </div>
                       {r.tfsaCents === 0 ? (
                         <span className="text-xs text-muted-foreground">
@@ -260,12 +252,7 @@ export function Ledger({
                         </Button>
                       )}
                     </div>
-                  ) : (
-                    <p className="pl-12 text-xs text-muted-foreground tabular">
-                      Waiting to be paid back after this:{" "}
-                      {formatCents(r.owedAfterCents)}
-                    </p>
-                  )}
+                  ) : null}
                 </motion.li>
               );
             })}

@@ -193,7 +193,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                 <div className="flex items-center justify-center gap-3">
                   <NamedEmote name="xqcNerd" size={56} />
                   <span className="text-5xl font-semibold tracking-tight text-bank tabular">
-                    <AnimatedMoney cents={summary.owedCents} />
+                    <AnimatedMoney cents={summary.totalKeptCents} />
                   </span>
                 </div>
               </CardContent>
