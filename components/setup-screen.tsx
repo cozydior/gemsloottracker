@@ -19,7 +19,7 @@ export function SetupScreen() {
           {[
             "Create a project at supabase.com.",
             "Open the SQL editor and run supabase/migrations/20260101000000_create_entries.sql.",
-            "Copy .env.example to .env.local and paste your Project URL and anon key (Project Settings, API).",
+            "Copy .env.example to .env.local and paste your Project URL and publishable key (Project Settings, API Keys).",
             "Restart the dev server, then create your account on the sign-in screen.",
           ].map((step, i) => (
             <li key={step} className="flex gap-3">
@@ -32,7 +32,7 @@ export function SetupScreen() {
         </ol>
         <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs text-muted-foreground">
 {`NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key`}
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
         </pre>
       </div>
     </main>

@@ -17,7 +17,7 @@ Each transfer has a "Mark as moved" button so the dashboard can show how much is
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In the SQL editor, run `supabase/migrations/20260101000000_create_entries.sql`. It creates the `categories` and `entries` tables with row-level security, so each account only sees its own rows.
-3. Copy `.env.example` to `.env.local` and fill in the Project URL and anon key (Project Settings, API).
+3. Copy `.env.example` to `.env.local` and fill in the Project URL and publishable key (Project Settings, API Keys). Use the publishable key, never the secret key.
 4. Run the app, then create your account on the sign-in screen.
 5. In Supabase, go to Authentication, Providers, Email and turn off "Allow new users to sign up" so nobody else can register.
 
@@ -33,7 +33,7 @@ npm test         # allocation logic tests
 
 ## Deploy
 
-Import this repo into [Vercel](https://vercel.com), add the same two `NEXT_PUBLIC_SUPABASE_*` variables, and deploy. Then add the Vercel URL under Supabase Authentication, URL Configuration.
+Import this repo into [Vercel](https://vercel.com), add the same two `NEXT_PUBLIC_SUPABASE_*` variables (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), and deploy. Then add the Vercel URL under Supabase Authentication, URL Configuration.
 
 ## Branding
 
