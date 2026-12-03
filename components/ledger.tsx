@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react"
 import { format, parseISO } from "date-fns";
 import {
   ArrowDownLeft,
@@ -17,7 +18,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SplitBar } from "@/components/split-bar";
+import { Emote } from "@/components/emote"
+import { GameIcon } from "@/components/game-icon"
+import { SplitBar } from "@/components/split-bar"
+import { matchesGame, type GameStats } from "@/lib/categories"
+import { pickEmote } from "@/lib/emotes";
 import type { LedgerRow } from "@/lib/allocate";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -35,16 +40,17 @@ export function Ledger({
 }: {
   rows: LedgerRow[];
   categories: Category[];
-  filter: Category | null;
+  filter: Pick<GameStats, "id" | "name" | "color" | "icon"> | null;
   onClearFilter: () => void;
   onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
   onToggleMoved: (entry: Entry) => void;
   onAdd: () => void;
 }) {
+  const [emptyEmote] = useState(() => pickEmote("neutral"))
   const visible = [...rows]
     .reverse()
-    .filter((r) => !filter || r.entry.categoryId === filter.id);
+    .filter((r) => !filter || matchesGame(r.entry, filter.id));
 
   return (
     <Card>
@@ -57,9 +63,11 @@ export function Ledger({
               onClick={onClearFilter}
               className="flex items-center gap-1.5 rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs"
             >
-              <span
-                className="size-2 rounded-full"
-                style={{ background: filter.color }}
+              <GameIcon
+                name={filter.name}
+                color={filter.color}
+                icon={filter.icon}
+                size={16}
               />
               {filter.name}
               <X className="size-3" />
@@ -70,6 +78,12 @@ export function Ledger({
       <CardContent className="p-0">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <Emote
+              id={emptyEmote.id}
+              size={72}
+              lazy={false}
+              className="emote-float"
+            />
             <p className="font-medium">
               {filter
                 ? `Nothing logged for ${filter.name} yet`
@@ -86,7 +100,7 @@ export function Ledger({
           <ul className="divide-y">
             {visible.map((r) => {
               const isTransfer = r.entry.type === "transfer";
-              const game = categories.find((c) => c.id === r.entry.categoryId);
+              const game = isTransfer ? undefined : categories.find((c) => c.id === r.entry.categoryId);
               return (
                 <li key={r.entry.id} className="space-y-3 px-4 py-4 sm:px-6">
                   <div className="flex items-center gap-3">
@@ -115,10 +129,12 @@ export function Ledger({
                           {format(parseISO(r.entry.date), "MMM d, yyyy")}
                         </span>
                         {game && (
-                          <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
-                            <span
-                              className="size-1.5 rounded-full"
-                              style={{ background: game.color }}
+                          <span className="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-1 pr-2">
+                            <GameIcon
+                              name={game.name}
+                              color={game.color}
+                              icon={game.icon}
+                              size={14}
                             />
                             {game.name}
                           </span>

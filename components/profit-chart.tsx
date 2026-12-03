@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import { MoodEmote } from "@/components/mood-emote"
 import { Card, CardContent } from "@/components/ui/card"
 import type { LedgerRow } from "@/lib/allocate"
 import { formatCents, formatSignedCents } from "@/lib/money"
@@ -120,6 +121,9 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
                   {formatSignedCents(profitCents)}
                 </span>
                 {rows.length > 0 && (
+                  <MoodEmote mood={up ? "gain" : "loss"} size={36} className="self-center" />
+                )}
+                {rows.length > 0 && (
                   <span className={cn("text-sm tabular", lastChange >= 0 ? "text-gain" : "text-loss")}>
                     {lastChange >= 0 ? "▲" : "▼"} {formatCents(Math.abs(lastChange))} last entry
                   </span>
@@ -163,7 +167,8 @@ export function ProfitChart({ rows, profitCents }: { rows: LedgerRow[]; profitCe
 
         <div className="h-64 w-full">
           {(view === "profit" ? data.length === 0 : splitData.length === 0) ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <MoodEmote mood="wait" size={64} />
               {view === "profit"
                 ? "Add your first entry and your profit line starts here."
                 : "Add a transfer to see how it was split."}

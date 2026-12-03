@@ -1,8 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, Loader2, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { GameIcon } from "@/components/game-icon"
+import { IconEditor } from "@/components/icon-editor"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -49,15 +51,16 @@ function Row({
 }) {
   const [name, setName] = useState(category.name)
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
 
   async function save(next: NewCategory) {
     if (!next.name.trim()) {
       setName(category.name)
       return
     }
-    if (next.name === category.name && next.color === category.color) return
+    if (next.name === category.name && next.color === category.color && next.icon === undefined) return
     try {
-      await onSave(category.id, { name: next.name.trim(), color: next.color })
+      await onSave(category.id, { name: next.name.trim(), color: next.color, icon: next.icon })
     } catch (e) {
       setName(category.name)
       toast.error(e instanceof Error ? e.message : "Could not save")
@@ -65,8 +68,18 @@ function Row({
   }
 
   return (
-    <li className="space-y-2 rounded-xl border p-3">
+    <li className="space-y-3 rounded-xl border p-3">
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label={`Edit ${category.name} icon`}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex items-center gap-1 rounded-lg p-1 hover:bg-accent"
+        >
+          <GameIcon name={category.name} color={category.color} icon={category.icon} size={32} />
+          <ChevronDown className={cn("size-3 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
         <Input
           aria-label={`Rename ${category.name}`}
           value={name}
@@ -92,7 +105,20 @@ function Row({
           {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
         </Button>
       </div>
-      <Swatches value={category.color} onChange={(color) => void save({ name, color })} />
+      {open && (
+        <div className="space-y-3 border-t pt-3">
+          <IconEditor
+            name={name}
+            color={category.color}
+            icon={category.icon}
+            onChange={(icon) => void save({ name, color: category.color, icon })}
+          />
+          <div className="space-y-1.5">
+            <div className="text-xs text-muted-foreground">Accent color</div>
+            <Swatches value={category.color} onChange={(color) => void save({ name, color })} />
+          </div>
+        </div>
+      )}
     </li>
   )
 }
@@ -113,6 +139,7 @@ export function CategoriesDialog({
   onDelete: (id: string) => Promise<unknown>
 }) {
   const [name, setName] = useState("")
+  const [icon, setIcon] = useState<string | null>(null)
   const [color, setColor] = useState(CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length])
   const [busy, setBusy] = useState(false)
 
@@ -121,8 +148,9 @@ export function CategoriesDialog({
     if (!name.trim()) return
     setBusy(true)
     try {
-      await onAdd({ name: name.trim(), color })
+      await onAdd({ name: name.trim(), color, icon })
       setName("")
+      setIcon(null)
       setColor(CATEGORY_COLORS[(categories.length + 1) % CATEGORY_COLORS.length])
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add that game")
@@ -132,12 +160,12 @@ export function CategoriesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Your games</DialogTitle>
           <DialogDescription>
-            Group purchases and transfers by game. Deleting a game keeps its entries and just removes
-            the tag.
+            Group your purchases by game and give each one a logo. Deleting a game keeps its purchases
+            and just removes the tag.
           </DialogDescription>
         </DialogHeader>
 
@@ -153,15 +181,21 @@ export function CategoriesDialog({
               {busy ? <Loader2 className="animate-spin" /> : <Plus />} Add
             </Button>
           </div>
+          <IconEditor name={name} color={color} icon={icon} onChange={setIcon} />
           <Swatches value={color} onChange={setColor} />
         </form>
 
-        <ul className="max-h-72 space-y-2 overflow-y-auto">
+        <ul className="space-y-2">
           {categories.length === 0 && (
             <li className="py-2 text-center text-sm text-muted-foreground">No games yet.</li>
           )}
           {categories.map((c) => (
-            <Row key={`${c.id}:${c.name}:${c.color}`} category={c} onSave={async (id, v) => void (await onUpdate(id, v))} onDelete={async (id) => void (await onDelete(id))} />
+            <Row
+              key={`${c.id}:${c.name}:${c.color}`}
+              category={c}
+              onSave={async (id, v) => void (await onUpdate(id, v))}
+              onDelete={async (id) => void (await onDelete(id))}
+            />
           ))}
         </ul>
       </DialogContent>

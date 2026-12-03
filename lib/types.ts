@@ -17,6 +17,11 @@ export interface Category {
   id: string
   name: string
   color: string
+  icon: string | null
 }
 
-export type NewCategory = Pick<Category, "name" | "color">
+export interface NewCategory {
+  name: string
+  color: string
+  icon?: string | null
+}

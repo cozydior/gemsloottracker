@@ -1,0 +1,50 @@
+import data from "./emotes.json"
+
+export interface EmoteInfo {
+  id: string
+  name: string
+  animated: boolean
+}
+
+export const EMOTE_SET_NAME: string = data.set
+export const EMOTES: EmoteInfo[] = data.emotes
+
+const byId = new Map(EMOTES.map((e) => [e.id, e]))
+const byName = new Map(EMOTES.map((e) => [e.name, e]))
+
+export function getEmote(id: string): EmoteInfo | undefined {
+  return byId.get(id)
+}
+
+export function emoteUrl(id: string, size: number): string {
+  const scale = size <= 32 ? "1x" : size <= 64 ? "2x" : "3x"
+  return `https://cdn.7tv.app/emote/${id}/${scale}.webp`
+}
+
+function pool(names: string[]): EmoteInfo[] {
+  return names.map((n) => byName.get(n)).filter((e): e is EmoteInfo => Boolean(e))
+}
+
+export type Mood = "gain" | "loss" | "neutral" | "wait"
+
+export const MOODS: Record<Mood, EmoteInfo[]> = {
+  gain: pool(["POGGERS", "PogU", "Pog", "Clap", "widepeepoHappy", "catJAM", "wideVIBE", "pepeJAM", "PagMan", "Happi", "peepoHey"]),
+  loss: pool(["Sadge", "PepeHands", "Prayge", "widepeepoSad", "Sadeg", "Madge", "reeferSad", "FeelsRainMan"]),
+  neutral: pool(["GAMBA", "Aware", "Clueless", "PauseChamp", "DinkDonk"]),
+  wait: pool(["Hmm", "Thinking1", "Aware", "PauseChamp"]),
+}
+
+export function pickEmote(mood: Mood): EmoteInfo {
+  const list = MOODS[mood]
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+export function pickEmotes(mood: Mood, count: number): EmoteInfo[] {
+  return Array.from({ length: count }, () => pickEmote(mood))
+}
+
+export const ICON_EMOTE_PREFIX = "emote:"
+
+export function emoteIcon(id: string): string {
+  return `${ICON_EMOTE_PREFIX}${id}`
+}

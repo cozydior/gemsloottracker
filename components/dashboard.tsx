@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react"
 import { Download, Landmark, Loader2, LogOut, PiggyBank, Plus } from "lucide-react"
-import { toast } from "sonner"
 import { CategoriesDialog } from "@/components/categories-dialog"
 import { EntryDialog, type DialogState } from "@/components/entry-dialog"
+import { EmoteWall } from "@/components/emote-wall"
 import { GamesPanel } from "@/components/games-panel"
+import { useEmoteBurst } from "@/components/emote-burst"
+import { MoodEmote } from "@/components/mood-emote"
 import { Ledger } from "@/components/ledger"
 import { Logo } from "@/components/logo"
 import { NextTransfer } from "@/components/next-transfer"
@@ -22,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { useLedger } from "@/hooks/use-ledger"
 import { statsByGame } from "@/lib/categories"
+import { notify } from "@/lib/notify"
 import { download, toCsv } from "@/lib/export"
 import { formatCents, formatSignedCents } from "@/lib/money"
 import { cn } from "@/lib/utils"
@@ -38,6 +41,7 @@ function MiniStat({ label, value, className }: { label: string; value: string; c
 
 export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const ledger = useLedger()
+  const burst = useEmoteBurst()
   const { summary, categories } = ledger
   const [dialog, setDialog] = useState<DialogState>({ open: false, type: "purchase", editing: null })
   const [manageOpen, setManageOpen] = useState(false)
@@ -46,24 +50,30 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   const [filterId, setFilterId] = useState<string | null>(null)
 
   const games = useMemo(() => statsByGame(summary.rows, categories), [summary.rows, categories])
-  const filter = categories.find((c) => c.id === filterId) ?? null
+  const filter = games.find((g) => g.id === filterId) ?? null
 
   const openAdd = (type: EntryType) =>
     setDialog({ open: true, type, editing: null, categoryId: filter?.id ?? null })
 
-  async function guard(action: () => Promise<unknown>, success?: string) {
+  async function guard(
+    action: () => Promise<unknown>,
+    success?: { message: string; mood: "gain" | "loss" | "neutral"; burst?: boolean }
+  ) {
     try {
       await action()
-      if (success) toast.success(success)
+      if (success) {
+        notify(success.message, success.mood)
+        if (success.burst) burst.fire(success.mood)
+      }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong")
+      notify(e instanceof Error ? e.message : "Something went wrong", "loss")
     }
   }
 
   async function confirmDelete() {
     if (!toDelete) return
     setDeleting(true)
-    await guard(() => ledger.deleteEntry(toDelete.id), "Entry deleted")
+    await guard(() => ledger.deleteEntry(toDelete.id), { message: "Entry deleted", mood: "loss" })
     setDeleting(false)
     setToDelete(null)
   }
@@ -108,8 +118,8 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
       )}
 
       {ledger.loading ? (
-        <div className="flex h-64 items-center justify-center text-muted-foreground">
-          <Loader2 className="size-6 animate-spin" />
+        <div className="flex h-64 items-center justify-center">
+          <MoodEmote mood="gain" size={72} />
         </div>
       ) : (
         <>
@@ -117,6 +127,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             <Card className="glow-card relative overflow-hidden border-tfsa/30">
               <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-tfsa/20 blur-3xl" />
               <CardContent className="relative space-y-3">
+                <MoodEmote
+                  mood={pending > 0 ? "gain" : "neutral"}
+                  size={56}
+                  className="absolute right-4 top-0"
+                />
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <PiggyBank className="size-4 text-tfsa" /> Move this to your TFSA
                 </div>
@@ -133,10 +148,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                     <Button
                       size="sm"
                       onClick={() =>
-                        void guard(
-                          () => ledger.setTfsaMoved(summary.pendingTransferIds, true),
-                          "Marked as moved"
-                        )
+                        void guard(() => ledger.setTfsaMoved(summary.pendingTransferIds, true), {
+                          message: "Marked as moved",
+                          mood: "gain",
+                          burst: true,
+                        })
                       }
                     >
                       Mark all as moved
@@ -149,6 +165,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             <Card className="relative overflow-hidden border-bank/25">
               <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-bank/10 blur-3xl" />
               <CardContent className="relative space-y-3">
+                <MoodEmote
+                  mood={summary.owedCents > 0 ? "wait" : "gain"}
+                  size={56}
+                  className="absolute right-4 top-0"
+                />
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Landmark className="size-4 text-bank" /> Keep this in your bank
                 </div>
@@ -204,6 +225,8 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             onManage={() => setManageOpen(true)}
           />
 
+          <EmoteWall />
+
           <Ledger
             rows={summary.rows}
             categories={categories}
@@ -212,10 +235,17 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
             onAdd={() => openAdd("purchase")}
             onEdit={(entry) => setDialog({ open: true, type: entry.type, editing: entry })}
             onDelete={setToDelete}
-            onToggleMoved={(entry) => void guard(() => ledger.setTfsaMoved([entry.id], !entry.tfsaMoved))}
+            onToggleMoved={(entry) =>
+              void guard(
+                () => ledger.setTfsaMoved([entry.id], !entry.tfsaMoved),
+                entry.tfsaMoved ? undefined : { message: "Moved to TFSA", mood: "gain", burst: true }
+              )
+            }
           />
         </>
       )}
+
+      {burst.layer}
 
       <EntryDialog
         state={dialog}
@@ -225,7 +255,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         onSubmit={async (entry, editingId) => {
           if (editingId) await ledger.updateEntry(editingId, entry)
           else await ledger.addEntry(entry)
-          toast.success(editingId ? "Entry updated" : "Entry added")
+          if (editingId) notify("Entry updated", "neutral")
+          else if (entry.type === "transfer") {
+            notify("Transfer added", "gain")
+            burst.fire("gain")
+          } else notify("Purchase added", "neutral")
         }}
       />
 

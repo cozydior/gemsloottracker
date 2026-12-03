@@ -70,30 +70,48 @@ export async function deleteEntry(id: string): Promise<void> {
   fail(error)
 }
 
+const ICON_MIGRATION_HINT =
+  "Your database needs the category icon update. Run supabase/migrations/20260102000000_category_icons.sql in the Supabase SQL editor."
+
+interface CategoryRow {
+  id: string
+  name: string
+  color: string
+  icon?: string | null
+}
+
+function categoryFromRow(r: CategoryRow): Category {
+  return { id: r.id, name: r.name, color: r.color, icon: r.icon ?? null }
+}
+
+function categoryError(error: { code?: string; message: string } | null, name: string) {
+  if (error?.code === "23505") throw new Error(`You already have a game called "${name}".`)
+  if (error?.code === "42703" || error?.code === "PGRST204") throw new Error(ICON_MIGRATION_HINT)
+  fail(error)
+}
+
 export async function listCategories(): Promise<Category[]> {
   const { data, error } = await getSupabase()
     .from("categories")
-    .select("id, name, color")
+    .select("*")
     .order("created_at", { ascending: true })
   fail(error)
-  return data as Category[]
+  return (data as CategoryRow[]).map(categoryFromRow)
 }
 
 export async function addCategory(category: NewCategory): Promise<Category> {
-  const { data, error } = await getSupabase()
-    .from("categories")
-    .insert(category)
-    .select("id, name, color")
-    .single()
-  if (error?.code === "23505") throw new Error(`You already have a game called "${category.name}".`)
-  fail(error)
-  return data as Category
+  const payload: NewCategory = { name: category.name, color: category.color }
+  if (category.icon) payload.icon = category.icon
+  const { data, error } = await getSupabase().from("categories").insert(payload).select("*").single()
+  categoryError(error, category.name)
+  return categoryFromRow(data as CategoryRow)
 }
 
 export async function updateCategory(id: string, category: NewCategory): Promise<void> {
-  const { error } = await getSupabase().from("categories").update(category).eq("id", id)
-  if (error?.code === "23505") throw new Error(`You already have a game called "${category.name}".`)
-  fail(error)
+  const payload: NewCategory = { name: category.name, color: category.color }
+  if (category.icon !== undefined) payload.icon = category.icon
+  const { error } = await getSupabase().from("categories").update(payload).eq("id", id)
+  categoryError(error, category.name)
 }
 
 export async function deleteCategory(id: string): Promise<void> {

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { Logo } from "@/components/logo"
+import { MoodEmote } from "@/components/mood-emote"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -39,7 +40,10 @@ export function AuthGate() {
         className="w-full max-w-sm space-y-5 rounded-2xl border bg-card p-6 shadow-xl shadow-black/30"
       >
         <div className="space-y-3">
-          <Logo className="h-14" priority />
+          <div className="flex items-center justify-between">
+            <Logo className="h-14" priority />
+            <MoodEmote mood="gain" size={64} />
+          </div>
           <h1 className="text-xl font-semibold">
             {mode === "signin" ? "Welcome back" : "Create your account"}
           </h1>

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { Check, Loader2, Plus } from "lucide-react"
+import { GameIcon } from "@/components/game-icon"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -102,7 +103,13 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
     setBusy(true)
     try {
       await onSubmit(
-        { type, amountCents: cents, date, note: note.trim(), categoryId },
+        {
+          type,
+          amountCents: cents,
+          date,
+          note: note.trim(),
+          categoryId: type === "purchase" ? categoryId : null,
+        },
         editing?.id ?? null
       )
       onOpenChange(false)
@@ -161,6 +168,7 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
         </div>
       </div>
 
+      {type === "purchase" && (
       <div className="grid gap-2">
         <Label>Game</Label>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Game">
@@ -186,13 +194,13 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
               aria-checked={categoryId === c.id}
               onClick={() => setCategoryId(c.id)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors",
+                "flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors",
                 categoryId === c.id
                   ? "border-primary bg-primary/15 text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <span className="size-2 rounded-full" style={{ background: c.color }} />
+              <GameIcon name={c.name} color={c.color} icon={c.icon} size={16} />
               {c.name}
               {categoryId === c.id && <Check className="size-3" />}
             </button>
@@ -228,6 +236,7 @@ function EntryForm({ state, categories, onOpenChange, onSubmit, onCreateCategory
           )}
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-2">

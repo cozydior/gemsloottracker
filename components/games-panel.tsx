@@ -1,11 +1,15 @@
 "use client"
 
-import { Gamepad2, Settings2 } from "lucide-react"
+import { Settings2 } from "lucide-react"
+import { Emote } from "@/components/emote"
+import { GameIcon } from "@/components/game-icon"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { UNCATEGORIZED_ID, type GameStats } from "@/lib/categories"
-import { formatCents, formatSignedCents } from "@/lib/money"
+import { pickEmote } from "@/lib/emotes"
+import type { GameStats } from "@/lib/categories"
+import { formatCents } from "@/lib/money"
 import { cn } from "@/lib/utils"
+import { useState } from "react"
 
 export function GamesPanel({
   stats,
@@ -18,16 +22,15 @@ export function GamesPanel({
   onSelect: (id: string | null) => void
   onManage: () => void
 }) {
-  const maxFlow = Math.max(1, ...stats.map((s) => Math.max(s.spentCents, s.receivedCents)))
+  const [emptyEmote] = useState(() => pickEmote("wait"))
+  const maxSpent = Math.max(1, ...stats.map((s) => s.spentCents))
 
   return (
     <Card className="glow-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Gamepad2 className="size-4 text-primary" /> By game
-        </CardTitle>
+        <CardTitle>Spending by game</CardTitle>
         <CardDescription>
-          What each game cost you and paid back. Tap a game to filter the activity list.
+          How much you have put into each game. Tap a game to filter the activity list.
         </CardDescription>
         <CardAction>
           <Button variant="outline" size="sm" onClick={onManage}>
@@ -37,11 +40,12 @@ export function GamesPanel({
       </CardHeader>
       <CardContent>
         {stats.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-            No games yet. Add one with Manage games, or create it while adding a purchase.
-          </p>
+          <div className="flex items-center gap-3 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+            <Emote id={emptyEmote.id} size={40} />
+            <span>No games yet. Add one with Manage games, or create it while adding a purchase.</span>
+          </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {stats.map((s) => {
               const active = selectedId === s.id
               return (
@@ -55,41 +59,23 @@ export function GamesPanel({
                       active && "border-primary bg-primary/10"
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                        <span className="truncate">{s.id === UNCATEGORIZED_ID ? "No game set" : s.name}</span>
-                      </span>
-                      <span
-                        className={cn(
-                          "text-sm font-semibold tabular",
-                          s.profitCents >= 0 ? "text-gain" : "text-loss"
-                        )}
-                      >
-                        {formatSignedCents(s.profitCents)}
+                    <div className="flex items-center gap-3">
+                      <GameIcon name={s.name} color={s.color} icon={s.icon} size={36} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">{s.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {s.count} purchase{s.count === 1 ? "" : "s"}
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold tabular text-loss">
+                        {formatCents(s.spentCents)}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="w-14">Spent</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-loss"
-                            style={{ width: `${(s.spentCents / maxFlow) * 100}%` }}
-                          />
-                        </div>
-                        <span className="w-16 text-right tabular">{formatCents(s.spentCents)}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="w-14">Received</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-gain"
-                            style={{ width: `${(s.receivedCents / maxFlow) * 100}%` }}
-                          />
-                        </div>
-                        <span className="w-16 text-right tabular">{formatCents(s.receivedCents)}</span>
-                      </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${(s.spentCents / maxSpent) * 100}%`, background: s.color }}
+                      />
                     </div>
                   </button>
                 </li>
