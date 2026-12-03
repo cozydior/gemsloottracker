@@ -1,111 +1,210 @@
-"use client"
+"use client";
 
-import { format, parseISO } from "date-fns"
-import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { LedgerRow } from "@/lib/allocate"
-import { formatCents } from "@/lib/money"
-import { SplitBar } from "@/components/split-bar"
-import { cn } from "@/lib/utils"
-import type { Entry } from "@/lib/types"
+import { format, parseISO } from "date-fns";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { SplitBar } from "@/components/split-bar";
+import type { LedgerRow } from "@/lib/allocate";
+import { formatCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import type { Category, Entry } from "@/lib/types";
 
 export function Ledger({
   rows,
+  categories,
+  filter,
+  onClearFilter,
   onEdit,
   onDelete,
+  onToggleMoved,
   onAdd,
 }: {
-  rows: LedgerRow[]
-  onEdit: (entry: Entry) => void
-  onDelete: (entry: Entry) => void
-  onAdd: () => void
+  rows: LedgerRow[];
+  categories: Category[];
+  filter: Category | null;
+  onClearFilter: () => void;
+  onEdit: (entry: Entry) => void;
+  onDelete: (entry: Entry) => void;
+  onToggleMoved: (entry: Entry) => void;
+  onAdd: () => void;
 }) {
-  const newestFirst = [...rows].reverse()
+  const visible = [...rows]
+    .reverse()
+    .filter((r) => !filter || r.entry.categoryId === filter.id);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Ledger</CardTitle>
+        <CardTitle>All activity</CardTitle>
+        {filter && (
+          <CardAction>
+            <button
+              type="button"
+              onClick={onClearFilter}
+              className="flex items-center gap-1.5 rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs"
+            >
+              <span
+                className="size-2 rounded-full"
+                style={{ background: filter.color }}
+              />
+              {filter.name}
+              <X className="size-3" />
+            </button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="p-0">
-        {newestFirst.length === 0 ? (
+        {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <p className="font-medium">No entries yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Add each purchase you make in Gemsloot and each transfer you receive. The split between
-              your bank and your TFSA is worked out for you.
+            <p className="font-medium">
+              {filter
+                ? `Nothing logged for ${filter.name} yet`
+                : "No entries yet"}
             </p>
-            <Button onClick={onAdd}>Add your first entry</Button>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Add each purchase you make in Gemsloot and each transfer you
+              receive. The split between your bank and your TFSA is worked out
+              for you.
+            </p>
+            <Button onClick={onAdd}>Add an entry</Button>
           </div>
         ) : (
           <ul className="divide-y">
-            {newestFirst.map((r) => {
-              const isTransfer = r.entry.type === "transfer"
+            {visible.map((r) => {
+              const isTransfer = r.entry.type === "transfer";
+              const game = categories.find((c) => c.id === r.entry.categoryId);
               return (
-                <li
-                  key={r.entry.id}
-                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[auto_1.2fr_1.4fr_auto] sm:px-6"
-                >
-                  <div
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-full",
-                      isTransfer ? "bg-chart-1/15 text-chart-1" : "bg-destructive/15 text-destructive"
-                    )}
-                  >
-                    {isTransfer ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
-                      {r.entry.note || (isTransfer ? "Gemsloot transfer" : "Purchase")}
+                <li key={r.entry.id} className="space-y-3 px-4 py-4 sm:px-6">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center rounded-full",
+                        isTransfer
+                          ? "bg-gain/15 text-gain"
+                          : "bg-loss/15 text-loss",
+                      )}
+                    >
+                      {isTransfer ? (
+                        <ArrowDownLeft className="size-4" />
+                      ) : (
+                        <ArrowUpRight className="size-4" />
+                      )}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {isTransfer ? "Transfer" : "Purchase"} · {format(parseISO(r.entry.date), "MMM d, yyyy")}
-                    </div>
-                  </div>
-
-                  <div
-                    className="order-last col-span-3 space-y-1.5 sm:order-none sm:col-span-1"
-                  >
-                    {isTransfer ? (
-                      <>
-                        <SplitBar keepCents={r.keepCents} tfsaCents={r.tfsaCents} />
-                        <div className="flex justify-between text-xs tabular">
-                          <span className="text-chart-2">Bank {formatCents(r.keepCents)}</span>
-                          <span className="text-chart-1">TFSA {formatCents(r.tfsaCents)}</span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-xs text-muted-foreground tabular">
-                        Owed after this: {formatCents(r.owedAfterCents)}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">
+                        {r.entry.note ||
+                          (isTransfer ? "Gemsloot transfer" : "Purchase")}
                       </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <span>
+                          {isTransfer ? "Money in" : "Money out"} ·{" "}
+                          {format(parseISO(r.entry.date), "MMM d, yyyy")}
+                        </span>
+                        {game && (
+                          <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+                            <span
+                              className="size-1.5 rounded-full"
+                              style={{ background: game.color }}
+                            />
+                            {game.name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                     <span
                       className={cn(
-                        "mr-1 text-sm font-semibold tabular",
-                        isTransfer ? "text-chart-1" : "text-destructive"
+                        "text-sm font-semibold tabular",
+                        isTransfer ? "text-gain" : "text-loss",
                       )}
                     >
                       {isTransfer ? "+" : "-"}
                       {formatCents(r.entry.amountCents)}
                     </span>
-                    <Button variant="ghost" size="icon-sm" aria-label="Edit entry" onClick={() => onEdit(r.entry)}>
-                      <Pencil />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={() => onDelete(r.entry)}>
-                      <Trash2 />
-                    </Button>
+                    <div className="flex">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Edit entry"
+                        onClick={() => onEdit(r.entry)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Delete entry"
+                        onClick={() => onDelete(r.entry)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   </div>
+
+                  {isTransfer ? (
+                    <div className="grid items-center gap-3 pl-12 sm:grid-cols-[1fr_auto]">
+                      <div className="space-y-1.5">
+                        <SplitBar
+                          keepCents={r.keepCents}
+                          tfsaCents={r.tfsaCents}
+                        />
+                        <div className="flex flex-wrap justify-between gap-x-4 text-xs tabular">
+                          <span className="text-bank">
+                            Stays in bank {formatCents(r.keepCents)}
+                          </span>
+                          <span className="text-tfsa">
+                            Goes to TFSA {formatCents(r.tfsaCents)}
+                          </span>
+                        </div>
+                      </div>
+                      {r.tfsaCents === 0 ? (
+                        <span className="text-xs text-muted-foreground">
+                          Nothing to move
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant={r.entry.tfsaMoved ? "ghost" : "outline"}
+                          className={
+                            r.entry.tfsaMoved ? "text-gain" : undefined
+                          }
+                          onClick={() => onToggleMoved(r.entry)}
+                        >
+                          {r.entry.tfsaMoved ? (
+                            <>
+                              <Check /> Moved to TFSA
+                            </>
+                          ) : (
+                            <>Mark {formatCents(r.tfsaCents)} as moved</>
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="pl-12 text-xs text-muted-foreground tabular">
+                      Waiting to be paid back after this:{" "}
+                      {formatCents(r.owedAfterCents)}
+                    </p>
+                  )}
                 </li>
-              )
+              );
             })}
           </ul>
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -14,13 +14,13 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Gemsloot Ledger",
+  title: "Gems Loot Tracker",
   description:
     "Track Gemsloot purchases and payouts, and see exactly how much of each transfer to keep and how much to send to your TFSA.",
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b1118",
+  themeColor: "#060a14",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

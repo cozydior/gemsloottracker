@@ -18,6 +18,10 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-tfsa: #3d95ff;
+  --color-bank: #f5b94a;
+  --color-gain: #2fd39b;
+  --color-loss: #ff5d73;
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -84,37 +88,37 @@
 }
 
 .dark {
-  --background: #0b1118;
-  --foreground: #e8eef5;
-  --card: #121b26;
-  --card-foreground: #e8eef5;
-  --popover: #121b26;
-  --popover-foreground: #e8eef5;
-  --primary: #2d9cdb;
+  --background: #060a14;
+  --foreground: #e9f0fb;
+  --card: #0d1424;
+  --card-foreground: #e9f0fb;
+  --popover: #0f1729;
+  --popover-foreground: #e9f0fb;
+  --primary: #2f80ff;
   --primary-foreground: #ffffff;
-  --secondary: #1a2634;
-  --secondary-foreground: #e8eef5;
-  --muted: #1a2634;
-  --muted-foreground: #7f93a8;
-  --accent: #1a2634;
-  --accent-foreground: #e8eef5;
-  --destructive: #f0616d;
-  --border: #223142;
-  --input: #223142;
-  --ring: #2d9cdb;
-  --chart-1: #27ae60;
-  --chart-2: #2d9cdb;
-  --chart-3: #f0616d;
-  --chart-4: #f2c94c;
+  --secondary: #141d33;
+  --secondary-foreground: #e9f0fb;
+  --muted: #121a2e;
+  --muted-foreground: #8093b3;
+  --accent: #16213a;
+  --accent-foreground: #e9f0fb;
+  --destructive: #ff5d73;
+  --border: #1b2742;
+  --input: #22304f;
+  --ring: #2f80ff;
+  --chart-1: #3d95ff;
+  --chart-2: #f5b94a;
+  --chart-3: #ff5d73;
+  --chart-4: #2fd39b;
   --chart-5: #9b8afb;
-  --sidebar: #121b26;
-  --sidebar-foreground: #e8eef5;
-  --sidebar-primary: #2d9cdb;
+  --sidebar: #0d1424;
+  --sidebar-foreground: #e9f0fb;
+  --sidebar-primary: #2f80ff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a2634;
-  --sidebar-accent-foreground: #e8eef5;
-  --sidebar-border: #223142;
-  --sidebar-ring: #2d9cdb;
+  --sidebar-accent: #16213a;
+  --sidebar-accent-foreground: #e9f0fb;
+  --sidebar-border: #1b2742;
+  --sidebar-ring: #2f80ff;
 }
 
 @layer base {
@@ -123,6 +127,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(60rem 28rem at 15% -10%, rgba(47, 128, 255, 0.16), transparent 60%),
+      radial-gradient(40rem 24rem at 100% 0%, rgba(98, 76, 255, 0.10), transparent 60%);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
@@ -130,3 +138,18 @@
 }
 
 .tabular { font-variant-numeric: tabular-nums; }
+
+.glow-card {
+  background-image: linear-gradient(180deg, rgba(47, 128, 255, 0.07), transparent 55%);
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+.pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse-ring 1.8s ease-out infinite;
+}

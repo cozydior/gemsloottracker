@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, Lock } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -37,13 +38,13 @@ export function AuthGate() {
         onSubmit={submit}
         className="w-full max-w-sm space-y-5 rounded-2xl border bg-card p-6 shadow-xl shadow-black/30"
       >
-        <div className="space-y-2">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Lock className="size-5" />
-          </div>
-          <h1 className="text-xl font-semibold">Sign in to your ledger</h1>
+        <div className="space-y-3">
+          <Logo className="h-14" priority />
+          <h1 className="text-xl font-semibold">
+            {mode === "signin" ? "Welcome back" : "Create your account"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Your entries sync to every device you sign in on.
+            Your purchases and payouts sync to every device you sign in on.
           </p>
         </div>
 

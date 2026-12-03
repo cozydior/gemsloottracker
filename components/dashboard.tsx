@@ -1,18 +1,15 @@
 "use client"
 
-import { useRef, useState } from "react"
-import {
-  CloudCheck,
-  Download,
-  HardDrive,
-  Loader2,
-  LogOut,
-  PiggyBank,
-  Plus,
-  Upload,
-  Wallet,
-} from "lucide-react"
+import { useMemo, useState } from "react"
+import { Download, Landmark, Loader2, LogOut, PiggyBank, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { CategoriesDialog } from "@/components/categories-dialog"
+import { EntryDialog, type DialogState } from "@/components/entry-dialog"
+import { GamesPanel } from "@/components/games-panel"
+import { Ledger } from "@/components/ledger"
+import { Logo } from "@/components/logo"
+import { NextTransfer } from "@/components/next-transfer"
+import { ProfitChart } from "@/components/profit-chart"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -23,129 +20,61 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Charts } from "@/components/charts"
-import { EntryDialog, type DialogState } from "@/components/entry-dialog"
-import { Ledger } from "@/components/ledger"
-import { NextTransfer } from "@/components/next-transfer"
-import { SplitBar } from "@/components/split-bar"
-import { useEntries } from "@/hooks/use-entries"
-import { download, parseImport, toCsv } from "@/lib/export"
+import { useLedger } from "@/hooks/use-ledger"
+import { statsByGame } from "@/lib/categories"
+import { download, toCsv } from "@/lib/export"
 import { formatCents, formatSignedCents } from "@/lib/money"
-import { clearLocalEntries, readLocalEntries } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import type { Entry, EntryType, NewEntry } from "@/lib/types"
+import type { Entry, EntryType } from "@/lib/types"
 
-function Stat({
-  label,
-  value,
-  tone,
-  sub,
-}: {
-  label: string
-  value: string
-  tone?: "green" | "blue" | "red" | "amber"
-  sub?: string
-}) {
-  const color = {
-    green: "text-chart-1",
-    blue: "text-chart-2",
-    red: "text-destructive",
-    amber: "text-chart-4",
-  }[tone ?? "blue"]
+function MiniStat({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <Card size="sm">
-      <CardContent className="space-y-1">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-        <div className={cn("text-2xl font-semibold tabular", tone && color)}>{value}</div>
-        {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border bg-card/60 px-4 py-3">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={cn("mt-0.5 text-lg font-semibold tabular", className)}>{value}</div>
+    </div>
   )
 }
 
-export function Dashboard({ mode, onSignOut }: { mode: "local" | "cloud"; onSignOut?: () => void }) {
-  const { entries, summary, loading, error, reload, add, update, remove, addMany } = useEntries(mode)
+export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+  const ledger = useLedger()
+  const { summary, categories } = ledger
   const [dialog, setDialog] = useState<DialogState>({ open: false, type: "purchase", editing: null })
+  const [manageOpen, setManageOpen] = useState(false)
   const [toDelete, setToDelete] = useState<Entry | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [localCount, setLocalCount] = useState(() =>
-    mode === "cloud" ? readLocalEntries().length : 0
-  )
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [filterId, setFilterId] = useState<string | null>(null)
 
-  const openAdd = (type: EntryType) => setDialog({ open: true, type, editing: null })
+  const games = useMemo(() => statsByGame(summary.rows, categories), [summary.rows, categories])
+  const filter = categories.find((c) => c.id === filterId) ?? null
 
-  async function saveEntry(entry: NewEntry, editingId: string | null) {
-    if (editingId) await update(editingId, entry)
-    else await add(entry)
-    toast.success(editingId ? "Entry updated" : "Entry added")
+  const openAdd = (type: EntryType) =>
+    setDialog({ open: true, type, editing: null, categoryId: filter?.id ?? null })
+
+  async function guard(action: () => Promise<unknown>, success?: string) {
+    try {
+      await action()
+      if (success) toast.success(success)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Something went wrong")
+    }
   }
 
   async function confirmDelete() {
     if (!toDelete) return
     setDeleting(true)
-    try {
-      await remove(toDelete.id)
-      toast.success("Entry deleted")
-      setToDelete(null)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not delete")
-    }
+    await guard(() => ledger.deleteEntry(toDelete.id), "Entry deleted")
     setDeleting(false)
+    setToDelete(null)
   }
 
-  async function importFile(file: File) {
-    try {
-      const list = parseImport(await file.text())
-      await addMany(list)
-      toast.success(`Imported ${list.length} entries`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not import that file")
-    }
-  }
-
-  async function moveLocalToCloud() {
-    try {
-      const local = readLocalEntries().map<NewEntry>((e) => ({
-        type: e.type,
-        amountCents: e.amountCents,
-        date: e.date,
-        note: e.note,
-      }))
-      await addMany(local)
-      clearLocalEntries()
-      setLocalCount(0)
-      toast.success(`Moved ${local.length} entries to your account`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not move entries")
-    }
-  }
-
-  const received = summary.totalReceivedCents
+  const pending = summary.tfsaPendingCents
+  const movedCents = summary.totalTfsaCents - pending
 
   return (
-    <div className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-5 sm:px-6 sm:py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-chart-1/15 text-chart-1">
-            <Wallet className="size-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold leading-tight">Gemsloot Ledger</h1>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              {mode === "cloud" ? (
-                <>
-                  <CloudCheck className="size-3.5 text-chart-1" /> Synced to your account
-                </>
-              ) : (
-                <>
-                  <HardDrive className="size-3.5" /> Saved in this browser only
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
+        <Logo className="h-14" priority />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => openAdd("purchase")}>
             <Plus /> Purchase
@@ -158,130 +87,158 @@ export function Dashboard({ mode, onSignOut }: { mode: "local" | "cloud"; onSign
             size="icon"
             aria-label="Export CSV"
             title="Export CSV"
-            disabled={entries.length === 0}
-            onClick={() => download("gemsloot-ledger.csv", toCsv(summary), "text/csv")}
+            disabled={ledger.entries.length === 0}
+            onClick={() => download("gems-loot-tracker.csv", toCsv(summary, categories), "text/csv")}
           >
             <Download />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Import JSON"
-            title="Import JSON"
-            onClick={() => fileRef.current?.click()}
-          >
-            <Upload />
+          <Button variant="ghost" size="sm" title={`Signed in as ${email}`} onClick={onSignOut}>
+            <LogOut /> Sign out
           </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void importFile(f)
-              e.target.value = ""
-            }}
-          />
-          {onSignOut && (
-            <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
-              <LogOut />
-            </Button>
-          )}
         </div>
       </header>
 
-      {mode === "cloud" && localCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-chart-2/40 bg-chart-2/10 p-4 text-sm">
-          <span>
-            This browser has {localCount} entries saved locally. Move them into your account so every
-            device sees them.
-          </span>
-          <Button size="sm" onClick={() => void moveLocalToCloud()}>
-            Move to my account
-          </Button>
-        </div>
-      )}
-
-      {error && (
+      {ledger.error && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
-          <span>Could not load your entries: {error}</span>
-          <Button size="sm" variant="outline" onClick={() => void reload()}>
+          <span>Could not load your data: {ledger.error}</span>
+          <Button size="sm" variant="outline" onClick={() => void ledger.reload()}>
             Retry
           </Button>
         </div>
       )}
 
-      {loading ? (
+      {ledger.loading ? (
         <div className="flex h-64 items-center justify-center text-muted-foreground">
           <Loader2 className="size-6 animate-spin" />
         </div>
       ) : (
         <>
-          <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-            <Card className="relative overflow-hidden">
-              <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-chart-1/10 blur-3xl" />
-              <CardContent className="relative space-y-4">
+          <section className="grid gap-4 md:grid-cols-2">
+            <Card className="glow-card relative overflow-hidden border-tfsa/30">
+              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-tfsa/20 blur-3xl" />
+              <CardContent className="relative space-y-3">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <PiggyBank className="size-4 text-chart-1" /> Total sent to your TFSA
+                  <PiggyBank className="size-4 text-tfsa" /> Move this to your TFSA
                 </div>
-                <div className="text-5xl font-semibold tracking-tight text-chart-1 tabular sm:text-6xl">
-                  {formatCents(summary.totalTfsaCents)}
+                <div className="text-5xl font-semibold tracking-tight text-tfsa tabular sm:text-6xl">
+                  {formatCents(pending)}
                 </div>
-                <div className="space-y-2 pt-2">
-                  <SplitBar
-                    keepCents={summary.totalKeptCents}
-                    tfsaCents={summary.totalTfsaCents}
-                    className="h-3"
-                  />
-                  <div className="flex flex-wrap justify-between gap-2 text-xs tabular">
-                    <span className="text-chart-2">
-                      Kept in bank {formatCents(summary.totalKeptCents)}
-                    </span>
-                    <span className="text-muted-foreground">
-                      of {formatCents(received)} received
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    {pending === 0
+                      ? "You are all caught up."
+                      : `${summary.pendingTransferIds.length} transfer${summary.pendingTransferIds.length === 1 ? "" : "s"} waiting. Already moved: ${formatCents(movedCents)}.`}
+                  </p>
+                  {pending > 0 && (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void guard(
+                          () => ledger.setTfsaMoved(summary.pendingTransferIds, true),
+                          "Marked as moved"
+                        )
+                      }
+                    >
+                      Mark all as moved
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Stat
-                label="Still owed"
-                value={formatCents(summary.owedCents)}
-                tone="amber"
-                sub="Keep this in the bank"
-              />
-              <Stat
-                label="Net profit"
-                value={formatSignedCents(summary.profitCents)}
-                tone={summary.profitCents >= 0 ? "green" : "red"}
-                sub="Received minus spent"
-              />
-              <Stat label="Total spent" value={formatCents(summary.totalSpentCents)} tone="red" />
-              <Stat label="Total received" value={formatCents(received)} tone="green" />
-            </div>
+            <Card className="relative overflow-hidden border-bank/25">
+              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-bank/10 blur-3xl" />
+              <CardContent className="relative space-y-3">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Landmark className="size-4 text-bank" /> Keep this in your bank
+                </div>
+                <div className="text-5xl font-semibold tracking-tight text-bank tabular sm:text-6xl">
+                  {formatCents(summary.owedCents)}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Spending that Gemsloot has not paid back yet. It covers your card until later transfers
+                  catch up.
+                </p>
+              </CardContent>
+            </Card>
           </section>
 
-          <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-            <Charts rows={summary.rows} />
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <MiniStat label="You spent" value={formatCents(summary.totalSpentCents)} className="text-loss" />
+            <MiniStat label="Gemsloot paid you" value={formatCents(summary.totalReceivedCents)} className="text-gain" />
+            <MiniStat
+              label="Profit so far"
+              value={formatSignedCents(summary.profitCents)}
+              className={summary.profitCents >= 0 ? "text-gain" : "text-loss"}
+            />
+            <MiniStat label="Sent to TFSA, all time" value={formatCents(summary.totalTfsaCents)} className="text-tfsa" />
+          </section>
+
+          <ol className="grid gap-3 rounded-2xl border bg-card/40 p-4 text-sm sm:grid-cols-3">
+            {[
+              ["Log what you spend", "Add every purchase you make in a game."],
+              ["Log what you get", "Add each Gemsloot transfer when it lands in your bank."],
+              ["Follow the split", "Each transfer first pays back your spending. The rest goes to your TFSA."],
+            ].map(([title, text], i) => (
+              <li key={title} className="flex gap-3">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block font-medium">{title}</span>
+                  <span className="text-muted-foreground">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+            <ProfitChart rows={summary.rows} profitCents={summary.profitCents} />
             <NextTransfer owedCents={summary.owedCents} />
           </section>
 
+          <GamesPanel
+            stats={games}
+            selectedId={filterId}
+            onSelect={setFilterId}
+            onManage={() => setManageOpen(true)}
+          />
+
           <Ledger
             rows={summary.rows}
+            categories={categories}
+            filter={filter}
+            onClearFilter={() => setFilterId(null)}
             onAdd={() => openAdd("purchase")}
             onEdit={(entry) => setDialog({ open: true, type: entry.type, editing: entry })}
             onDelete={setToDelete}
+            onToggleMoved={(entry) => void guard(() => ledger.setTfsaMoved([entry.id], !entry.tfsaMoved))}
           />
         </>
       )}
 
       <EntryDialog
         state={dialog}
+        categories={categories}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
-        onSubmit={saveEntry}
+        onCreateCategory={ledger.addCategory}
+        onSubmit={async (entry, editingId) => {
+          if (editingId) await ledger.updateEntry(editingId, entry)
+          else await ledger.addEntry(entry)
+          toast.success(editingId ? "Entry updated" : "Entry added")
+        }}
+      />
+
+      <CategoriesDialog
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        categories={categories}
+        onAdd={ledger.addCategory}
+        onUpdate={ledger.updateCategory}
+        onDelete={async (id) => {
+          await ledger.deleteCategory(id)
+          setFilterId((f) => (f === id ? null : f))
+        }}
       />
 
       <Dialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
@@ -289,7 +246,8 @@ export function Dashboard({ mode, onSignOut }: { mode: "local" | "cloud"; onSign
           <DialogHeader>
             <DialogTitle>Delete this entry?</DialogTitle>
             <DialogDescription>
-              {toDelete && `${toDelete.type === "transfer" ? "Transfer" : "Purchase"} of ${formatCents(toDelete.amountCents)}. Every split after it will be recalculated.`}
+              {toDelete &&
+                `${toDelete.type === "transfer" ? "Transfer" : "Purchase"} of ${formatCents(toDelete.amountCents)}. Every split after it will be recalculated.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

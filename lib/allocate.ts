@@ -20,6 +20,8 @@ export interface Summary {
   totalReceivedCents: number
   totalKeptCents: number
   totalTfsaCents: number
+  tfsaPendingCents: number
+  pendingTransferIds: string[]
   owedCents: number
   profitCents: number
 }
@@ -43,6 +45,8 @@ export function summarize(entries: Entry[]): Summary {
   let received = 0
   let kept = 0
   let tfsa = 0
+  let pending = 0
+  const pendingIds: string[] = []
   const rows: LedgerRow[] = []
 
   for (const entry of sortEntries(entries)) {
@@ -61,6 +65,10 @@ export function summarize(entries: Entry[]): Summary {
       received += entry.amountCents
       kept += keepCents
       tfsa += tfsaCents
+      if (!entry.tfsaMoved && tfsaCents > 0) {
+        pending += tfsaCents
+        pendingIds.push(entry.id)
+      }
     }
 
     rows.push({
@@ -79,6 +87,8 @@ export function summarize(entries: Entry[]): Summary {
     totalReceivedCents: received,
     totalKeptCents: kept,
     totalTfsaCents: tfsa,
+    tfsaPendingCents: pending,
+    pendingTransferIds: pendingIds,
     owedCents: owed,
     profitCents: received - spent,
   }

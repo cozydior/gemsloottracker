@@ -6,7 +6,17 @@ export interface Entry {
   amountCents: number
   date: string
   note: string
+  categoryId: string | null
+  tfsaMoved: boolean
   createdAt: string
 }
 
-export type NewEntry = Omit<Entry, "id" | "createdAt">
+export type NewEntry = Pick<Entry, "type" | "amountCents" | "date" | "note" | "categoryId">
+
+export interface Category {
+  id: string
+  name: string
+  color: string
+}
+
+export type NewCategory = Pick<Category, "name" | "color">

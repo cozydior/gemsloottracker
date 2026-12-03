@@ -15,6 +15,8 @@ const e = (
   amountCents: parseDollarsToCents(dollars)!,
   date,
   note: "",
+  categoryId: null,
+  tfsaMoved: false,
   createdAt,
 })
 
@@ -88,6 +90,21 @@ describe("summarize", () => {
       e("transfer", "1.11", "2026-02-04"),
     ])
     expect(s.totalKeptCents + s.totalTfsaCents).toBe(s.totalReceivedCents)
+  })
+})
+
+describe("pending TFSA transfers", () => {
+  it("only counts transfers not yet marked as moved", () => {
+    const first = { ...e("transfer", "13", "2026-01-02"), tfsaMoved: true }
+    const s = summarize([
+      e("purchase", "10", "2026-01-01"),
+      first,
+      e("purchase", "5", "2026-01-03"),
+      e("transfer", "9", "2026-01-04"),
+    ])
+    expect(s.totalTfsaCents).toBe(300 + 400)
+    expect(s.tfsaPendingCents).toBe(400)
+    expect(s.pendingTransferIds).toHaveLength(1)
   })
 })
 
