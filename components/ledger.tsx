@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react"
 import { format, parseISO } from "date-fns";
 import { formatFeeCad, feeCad } from "@/lib/fees";
 import { AnimatePresence, motion } from "motion/react";
@@ -20,11 +19,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Emote } from "@/components/emote"
 import { GameIcon } from "@/components/game-icon"
 import { SplitBar } from "@/components/split-bar"
 import { matchesGame, type GameStats } from "@/lib/categories"
-import { pickEmote } from "@/lib/emotes";
+import { AnimatedMoney } from "@/components/motion-bits";
+import { NamedEmote } from "@/components/named-emote";
 import type { LedgerRow } from "@/lib/allocate";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -40,6 +39,8 @@ export function Ledger({
   onToggleMoved,
   onConfirm,
   onAdd,
+  totalSpentCents,
+  totalReceivedCents,
 }: {
   rows: LedgerRow[];
   categories: Category[];
@@ -50,11 +51,15 @@ export function Ledger({
   onToggleMoved: (entry: Entry, tfsaCents: number) => void;
   onConfirm: (entry: Entry) => void;
   onAdd: () => void;
+  totalSpentCents: number;
+  totalReceivedCents: number;
 }) {
-  const [clapEmote] = useState(() => pickEmote("gain"))
-  const [emptyEmote] = useState(() => pickEmote("neutral"))
   const visible = [...rows]
-    .reverse()
+    .sort(
+      (a, b) =>
+        b.entry.createdAt.localeCompare(a.entry.createdAt) ||
+        b.entry.date.localeCompare(a.entry.date),
+    )
     .filter((r) => !filter || matchesGame(r.entry, filter.id));
 
   return (
@@ -81,14 +86,23 @@ export function Ledger({
         )}
       </CardHeader>
       <CardContent className="p-0">
+        <div className="grid grid-cols-2 divide-x border-y text-center">
+          <div className="px-4 py-3">
+            <div className="text-xs text-muted-foreground">You spent</div>
+            <div className="text-lg font-semibold tabular text-loss">
+              <AnimatedMoney cents={totalSpentCents} />
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="text-xs text-muted-foreground">Gemsloot paid you</div>
+            <div className="text-lg font-semibold tabular text-gain">
+              <AnimatedMoney cents={totalReceivedCents} />
+            </div>
+          </div>
+        </div>
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <Emote
-              id={emptyEmote.id}
-              size={72}
-              lazy={false}
-              className="emote-float"
-            />
+            <NamedEmote name="catJAM" size={72} />
             <p className="font-medium">
               {filter
                 ? `Nothing logged for ${filter.name} yet`
@@ -238,7 +252,7 @@ export function Ledger({
                         >
                           {r.entry.tfsaMoved ? (
                             <>
-                              <Emote id={clapEmote.id} size={20} /> <Check /> Moved to TFSA
+                              <NamedEmote name="Clap" size={20} className="animate-none" /> <Check /> Moved to TFSA
                             </>
                           ) : (
                             <>Mark {formatCents(r.tfsaCents)} as moved</>
@@ -257,6 +271,11 @@ export function Ledger({
             })}
             </AnimatePresence>
           </ul>
+        )}
+        {visible.length > 0 && (
+          <div className="flex justify-center border-t py-4">
+            <NamedEmote name="catJAM" size={40} />
+          </div>
         )}
       </CardContent>
     </Card>

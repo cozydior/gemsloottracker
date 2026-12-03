@@ -79,11 +79,6 @@ export function useLedger() {
     balanceCents,
     balanceReady,
     setBalance: (cents: number, date: string = today()) => mutate(() => store.addSnapshot(cents, date)),
-    addPurchase: (e: NewEntry, balanceAfterCents: number | null) =>
-      mutate(async () => {
-        await store.addEntry(e)
-        if (balanceAfterCents !== null) await store.addSnapshot(balanceAfterCents, e.date)
-      }),
     startCashOut: (e: NewEntry & { grossCents: number }) =>
       mutate(async () => {
         await store.addEntry({ ...e, status: "pending" })

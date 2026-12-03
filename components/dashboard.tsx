@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ArrowUpFromLine, Download, Gem, Landmark, Loader2, LogOut, Pencil, PiggyBank, Plus } from "lucide-react"
+import { ArrowUpFromLine, ChevronUp, Download, Gem, Landmark, Loader2, LogOut, Pencil, PiggyBank, Plus } from "lucide-react"
 import { BalanceDialog, CashOutDialog, ConfirmCashOutDialog } from "@/components/balance-dialogs"
 import { CategoriesDialog } from "@/components/categories-dialog"
 import { EntryDialog, type DialogState } from "@/components/entry-dialog"
@@ -28,9 +28,8 @@ import { statsByGame } from "@/lib/categories"
 import { notify } from "@/lib/notify"
 import { download, toCsv } from "@/lib/export"
 import { formatCents } from "@/lib/money"
-import { MotionConfig, motion } from "motion/react"
+import { MotionConfig } from "motion/react"
 import { BALANCE_MIGRATION_FILE, BALANCE_MIGRATION_SQL } from "@/lib/migration-sql"
-import { cn } from "@/lib/utils"
 import type { Entry, EntryType } from "@/lib/types"
 
 function MigrationBanner() {
@@ -56,36 +55,6 @@ function MigrationBanner() {
   )
 }
 
-function MiniStat({
-  label,
-  cents,
-  signed,
-  emote,
-  className,
-}: {
-  label: string
-  cents: number
-  signed?: boolean
-  emote?: string
-  className?: string
-}) {
-  return (
-    <motion.div
-      whileHover={{ y: -3 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="rounded-xl border bg-card/60 px-4 py-3"
-    >
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        {label}
-        {emote && <NamedEmote name={emote} size={24} />}
-      </div>
-      <div className={cn("mt-0.5 text-lg font-semibold tabular", className)}>
-        <AnimatedMoney cents={cents} signed={signed} />
-      </div>
-    </motion.div>
-  )
-}
-
 export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const ledger = useLedger()
   const party = useCelebration()
@@ -94,6 +63,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   const [manageOpen, setManageOpen] = useState(false)
   const [balanceOpen, setBalanceOpen] = useState(false)
   const [cashOutOpen, setCashOutOpen] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [toConfirm, setToConfirm] = useState<Entry | null>(null)
   const [toDelete, setToDelete] = useState<Entry | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -131,7 +101,6 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
   }
 
   const pending = summary.tfsaPendingCents
-  const movedCents = summary.totalTfsaCents - pending
 
   return (
     <MotionConfig reducedMotion="user">
@@ -178,48 +147,70 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         </div>
       ) : (
         <>
-          <Reveal delay={0.05} className="grid gap-4 lg:grid-cols-3">
-            <Card className="glow-card relative overflow-hidden border-primary/40 transition-transform duration-300 hover:-translate-y-1">
-              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-primary/25 blur-3xl" />
-              <CardContent className="relative space-y-3">
-                <NamedEmote name="xqcBOOM" size={56} className="absolute right-4 top-0" />
+          <Reveal delay={0.05} className="grid gap-4 md:grid-cols-3">
+            <Card
+              data-open={actionsOpen}
+              onClick={() => setActionsOpen((v) => !v)}
+              className="glow-card group relative cursor-pointer overflow-hidden border-violet-400/40 bg-violet-500/[0.07] transition-transform duration-300 hover:-translate-y-1"
+            >
+              <div className="pointer-events-none absolute -top-20 left-1/2 size-64 -translate-x-1/2 rounded-full bg-violet-500/30 blur-3xl" />
+              <CardContent className="relative flex min-h-48 flex-col items-center justify-center gap-2 pb-6 text-center">
+                <div className="flex items-center gap-2 text-sm text-violet-200/80">
+                  <Gem className="size-4 text-violet-300" /> In your Gemsloot account
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  <NamedEmote name="xqcBOOM" size={56} />
+                  <span className="text-5xl font-semibold tracking-tight tabular">
+                    <AnimatedMoney cents={ledger.balanceCents} />
+                  </span>
+                </div>
+                {summary.inFlightCents > 0 && (
+                  <span className="rounded-full bg-violet-400/15 px-3 py-0.5 text-xs text-violet-200 tabular">
+                    {formatCents(summary.inFlightCents)} on its way
+                  </span>
+                )}
+                <ChevronUp className="absolute bottom-2 size-4 text-violet-300/60 transition-opacity duration-200 group-hover:opacity-0 group-data-[open=true]:opacity-0" />
+              </CardContent>
+              <div
+                className="absolute inset-x-0 bottom-0 flex translate-y-full justify-center gap-2 border-t border-violet-400/30 bg-violet-950/90 p-3 backdrop-blur transition-transform duration-300 ease-out group-hover:translate-y-0 group-focus-within:translate-y-0 group-data-[open=true]:translate-y-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Button size="sm" variant="outline" onClick={() => setBalanceOpen(true)}>
+                  <Pencil /> Update balance
+                </Button>
+                <Button size="sm" onClick={() => setCashOutOpen(true)} disabled={ledger.balanceCents <= 0}>
+                  <ArrowUpFromLine /> Cash out
+                </Button>
+              </div>
+            </Card>
+
+            <Card className="relative overflow-hidden border-bank/25 transition-transform duration-300 hover:-translate-y-1">
+              <div className="pointer-events-none absolute -top-20 left-1/2 size-64 -translate-x-1/2 rounded-full bg-bank/10 blur-3xl" />
+              <CardContent className="relative flex min-h-48 flex-col items-center justify-center gap-2 text-center">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Gem className="size-4 text-primary" /> In your Gemsloot account
+                  <Landmark className="size-4 text-bank" /> Keep this in your bank
                 </div>
-                <div className="text-4xl font-semibold tracking-tight tabular xl:text-5xl">
-                  <AnimatedMoney cents={ledger.balanceCents} />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {summary.inFlightCents > 0
-                    ? `${formatCents(summary.inFlightCents)} is on its way to your bank (${summary.pendingCashOuts.length} pending).`
-                    : "What you have earned in the game and not cashed out yet."}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setBalanceOpen(true)}>
-                    <Pencil /> Update balance
-                  </Button>
-                  <Button size="sm" onClick={() => setCashOutOpen(true)} disabled={ledger.balanceCents <= 0}>
-                    <ArrowUpFromLine /> Cash out
-                  </Button>
+                <div className="flex items-center justify-center gap-3">
+                  <NamedEmote name="xqcNerd" size={56} />
+                  <span className="text-5xl font-semibold tracking-tight text-bank tabular">
+                    <AnimatedMoney cents={summary.owedCents} />
+                  </span>
                 </div>
               </CardContent>
             </Card>
 
             <Card className="glow-card relative overflow-hidden border-tfsa/30 transition-transform duration-300 hover:-translate-y-1">
-              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-tfsa/20 blur-3xl" />
-              <CardContent className="relative space-y-3">
-                <NamedEmote name="FeelsRainMan" size={56} className="absolute right-4 top-0" />
+              <div className="pointer-events-none absolute -top-20 left-1/2 size-64 -translate-x-1/2 rounded-full bg-tfsa/20 blur-3xl" />
+              <CardContent className="relative flex min-h-48 flex-col items-center justify-center gap-2 text-center">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <PiggyBank className="size-4 text-tfsa" /> Move this to your TFSA
                 </div>
-                <div className="text-4xl font-semibold tracking-tight text-tfsa tabular xl:text-5xl">
-                  <AnimatedMoney cents={pending} />
+                <div className="flex items-center justify-center gap-3">
+                  <NamedEmote name="FeelsRainMan" size={56} />
+                  <span className="text-5xl font-semibold tracking-tight text-tfsa tabular">
+                    <AnimatedMoney cents={pending} />
+                  </span>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {pending === 0
-                    ? "You are all caught up."
-                    : `${summary.pendingTransferIds.length} transfer${summary.pendingTransferIds.length === 1 ? "" : "s"} waiting. Already moved: ${formatCents(movedCents)}.`}
-                </p>
                 {pending > 0 && (
                   <Button
                     size="sm"
@@ -240,57 +231,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                 )}
               </CardContent>
             </Card>
-
-            <Card className="relative overflow-hidden border-bank/25 transition-transform duration-300 hover:-translate-y-1">
-              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-bank/10 blur-3xl" />
-              <CardContent className="relative space-y-3">
-                <NamedEmote name="xqcNerd" size={56} className="absolute right-4 top-0" />
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Landmark className="size-4 text-bank" /> Keep this in your bank
-                </div>
-                <div className="text-4xl font-semibold tracking-tight text-bank tabular xl:text-5xl">
-                  <AnimatedMoney cents={summary.owedCents} />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Spending that Gemsloot has not paid back yet. It covers your card until later transfers
-                  catch up.
-                </p>
-              </CardContent>
-            </Card>
           </Reveal>
-
-          <Reveal delay={0.12} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <MiniStat label="You spent" cents={summary.totalSpentCents} className="text-loss" />
-            <MiniStat label="Gemsloot paid you" cents={summary.totalReceivedCents} className="text-gain" />
-            <MiniStat
-              label="Profit so far"
-              emote="xqcFingerDown"
-              cents={summary.profitCents}
-              signed
-              className={summary.profitCents >= 0 ? "text-gain" : "text-loss"}
-            />
-            <MiniStat label="Sent to TFSA, all time" cents={summary.totalTfsaCents} className="text-tfsa" />
-          </Reveal>
-
-          <Reveal delay={0.2}>
-<ol className="grid gap-3 rounded-2xl border bg-card/40 p-4 text-sm sm:grid-cols-3">
-            {[
-              ["Log what you spend", "Add every purchase you make in a game."],
-              ["Track your balance", "Keep your Gemsloot balance up to date, then cash out when you are ready."],
-              ["Confirm and split", "Enter what actually landed. It first pays back your spending, the rest goes to your TFSA."],
-            ].map(([title, text], i) => (
-              <li key={title} className="flex gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block font-medium">{title}</span>
-                  <span className="text-muted-foreground">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-</Reveal>
 
           <Reveal delay={0.26}>
             <ProfitChart
@@ -325,6 +266,8 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
                 : setDialog({ open: true, type: entry.type, editing: entry })
             }
             onConfirm={setToConfirm}
+            totalSpentCents={summary.totalSpentCents}
+            totalReceivedCents={summary.totalReceivedCents}
             onDelete={setToDelete}
             onToggleMoved={(entry, tfsaCents) =>
               void guard(
@@ -349,12 +292,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
       <EntryDialog
         state={dialog}
         categories={categories}
-        currentBalanceCents={ledger.balanceCents}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
         onCreateCategory={ledger.addCategory}
-        onSubmit={async (entry, editingId, balanceAfter) => {
+        onSubmit={async (entry, editingId) => {
           if (editingId) await ledger.updateEntry(editingId, entry)
-          else if (entry.type === "purchase") await ledger.addPurchase(entry, balanceAfter)
+          else if (entry.type === "purchase") await ledger.addEntry(entry)
           else await ledger.addEntry(entry)
           if (editingId) notify("Entry updated", "neutral")
           else if (entry.type === "transfer")
@@ -378,7 +320,11 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         currentCents={ledger.balanceCents}
         onSave={async (cents) => {
           await ledger.setBalance(cents)
-          notify("Balance updated", "gain")
+          party.celebrate("balance", {
+            title: "Balance updated",
+            subtitle: "Your Gemsloot account is up to date.",
+            cents,
+          })
         }}
       />
 
@@ -388,7 +334,7 @@ export function Dashboard({ email, onSignOut }: { email: string; onSignOut: () =
         balanceCents={ledger.balanceCents}
         onSubmit={async (entry) => {
           await ledger.startCashOut(entry)
-          party.celebrate("purchase", {
+          party.celebrate("cashout", {
             title: "Cash-out started",
             subtitle: "Confirm the final amount once it lands.",
             cents: entry.amountCents,

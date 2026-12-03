@@ -5,7 +5,7 @@ import confetti from "canvas-confetti"
 import { AnimatePresence, motion } from "motion/react"
 import { AnimatedMoney } from "@/components/motion-bits"
 import { Emote } from "@/components/emote"
-import { pickEmote, pickEmotes, type Mood } from "@/lib/emotes"
+import { emoteByName, pickEmote, pickEmotes, type Mood } from "@/lib/emotes"
 
 interface Item {
   key: string
@@ -18,7 +18,7 @@ interface Item {
   spin: number
 }
 
-export type CelebrationKind = "transfer" | "moved" | "purchase" | "delete"
+export type CelebrationKind = "transfer" | "moved" | "purchase" | "delete" | "cashout" | "balance"
 
 interface Banner {
   key: number
@@ -34,6 +34,17 @@ const MOOD_FOR: Record<CelebrationKind, Mood> = {
   moved: "gain",
   purchase: "neutral",
   delete: "loss",
+  cashout: "neutral",
+  balance: "neutral",
+}
+
+const BANNER_EMOTE: Record<CelebrationKind, string> = {
+  transfer: "POGGERS",
+  moved: "PagMan",
+  purchase: "GAMBA",
+  delete: "Sadge",
+  cashout: "Prayge",
+  balance: "Gladge",
 }
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -71,9 +82,11 @@ export function useCelebration() {
   const counter = useRef(0)
   const bannerTimer = useRef<number | undefined>(undefined)
 
-  const rain = useCallback((mood: Mood, count: number) => {
+  const rain = useCallback((source: Mood | { name: string }, count: number) => {
     const batch = ++counter.current
-    const fresh = pickEmotes(mood, count).map<Item>((e, i) => ({
+    const fixed = typeof source === "object" ? emoteByName(source.name) : undefined
+    const pool = fixed ? Array.from({ length: count }, () => fixed) : pickEmotes(source as Mood, count)
+    const fresh = pool.map<Item>((e, i) => ({
       key: `${batch}-${i}`,
       emoteId: e.id,
       left: 6 + Math.random() * 88,
@@ -100,7 +113,7 @@ export function useCelebration() {
         title: info.title,
         subtitle: info.subtitle ?? "",
         cents: info.cents ?? null,
-        emoteId: pickEmote(mood).id,
+        emoteId: (emoteByName(BANNER_EMOTE[kind]) ?? pickEmote(mood)).id,
       })
       window.clearTimeout(bannerTimer.current)
       bannerTimer.current = window.setTimeout(
@@ -116,7 +129,11 @@ export function useCelebration() {
         fireworks(TFSA_COLORS)
         rain("gain", 16)
       } else if (kind === "purchase") {
-        rain("neutral", 4)
+        rain({ name: "GAMBA" }, 5)
+      } else if (kind === "cashout") {
+        rain({ name: "Prayge" }, 4)
+      } else if (kind === "balance") {
+        rain("neutral", 3)
       } else {
         rain("loss", 5)
       }

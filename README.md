@@ -19,7 +19,7 @@ Celebrations: logging a transfer or marking money as moved to your TFSA triggers
 
 ## Gemsloot balance and cash-outs
 
-The top card, "In your Gemsloot account", is a balance you update by hand (CAD, stored exactly as typed). You can also fill in "Gemsloot balance after this" when you log a purchase.
+The top card, "In your Gemsloot account", is a balance you update by hand (CAD, stored exactly as typed).
 
 "Cash out" starts a pending transfer. The amount can't exceed your balance. The app takes the live LTC/CAD price (CoinGecko, falling back to Coinbase) and an editable network fee (default 0.00000322 LTC) to show roughly what should land. Pending cash-outs don't touch your splits or solid profit. When the money actually lands, click "Confirm final amount" on the row and enter what you really received (this covers the exchange spread). Only then does it become a normal money-in transfer with its keep/TFSA split. Cancelling a pending cash-out puts the amount back on your balance.
 
